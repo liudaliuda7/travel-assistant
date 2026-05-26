@@ -11,6 +11,7 @@ target/
 .idea/
 *.iml
 .vscode/
+.trae/
 
 # macOS
 .DS_Store
