@@ -1,21 +1,18 @@
 package com.travel.controller;
 
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.travel.common.CurrentUserHolder;
 import com.travel.common.Result;
-import com.travel.entity.Hotel;
-import com.travel.entity.LocalFood;
-import com.travel.entity.ScenicSpot;
-import com.travel.entity.TravelRoute;
-import com.travel.mapper.HotelMapper;
-import com.travel.mapper.LocalFoodMapper;
-import com.travel.mapper.ScenicSpotMapper;
-import com.travel.mapper.TravelRouteMapper;
+import com.travel.entity.*;
+import com.travel.mapper.*;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.*;
 
 @RestController
@@ -26,6 +23,7 @@ public class AiController {
     @Autowired private HotelMapper hotelMapper;
     @Autowired private TravelRouteMapper travelRouteMapper;
     @Autowired private LocalFoodMapper localFoodMapper;
+    @Autowired private RoutePlanMapper routePlanMapper;
 
     private static final String[] CITIES = {"北京", "杭州", "上海", "三亚", "黄山", "张家界", "昆明", "上饶"};
     private static final String[] GREETINGS = {"你好", "hi", "hello", "在吗", "您好"};
@@ -121,6 +119,113 @@ public class AiController {
         resp.put("type", "text");
         resp.put("reply", "我没太懂你的问题，可以试试：「北京景点推荐」、「三亚酒店」、「云南路线」、「杭州美食」。");
         return Result.success(resp);
+    }
+
+    @PostMapping("/generate-plan")
+    public Result<Map<String, Object>> generatePlan(@RequestBody Map<String, Object> body) {
+        String city = body.get("city") == null ? "" : String.valueOf(body.get("city")).trim();
+        int days = body.get("days") == null ? 3 : Integer.parseInt(String.valueOf(body.get("days")));
+        BigDecimal budget = body.get("budget") == null ? BigDecimal.ZERO : new BigDecimal(String.valueOf(body.get("budget")));
+
+        if (city.isEmpty()) {
+            return Result.success(Map.of("error", "请输入目的地城市"));
+        }
+        if (days < 1 || days > 10) days = 3;
+
+        List<ScenicSpot> scenics = scenicSpotMapper.selectList(
+                new QueryWrapper<ScenicSpot>().eq("status", 1).eq("city", city).orderByDesc("rating"));
+        List<LocalFood> foods = localFoodMapper.selectList(
+                new QueryWrapper<LocalFood>().eq("status", 1).eq("city", city));
+        List<Hotel> hotels = hotelMapper.selectList(
+                new QueryWrapper<Hotel>().eq("status", 1).eq("city", city).orderByDesc("rating"));
+
+        if (scenics.isEmpty() && foods.isEmpty() && hotels.isEmpty()) {
+            return Result.success(Map.of("error", "暂无" + city + "的数据，无法生成行程"));
+        }
+
+        List<Map<String, Object>> itinerary = new ArrayList<>();
+        BigDecimal totalCost = BigDecimal.ZERO;
+
+        for (int d = 0; d < days; d++) {
+            Map<String, Object> dayPlan = new LinkedHashMap<>();
+            dayPlan.put("day", d + 1);
+
+            // Morning: scenic
+            if (!scenics.isEmpty()) {
+                ScenicSpot s = scenics.get(d % scenics.size());
+                Map<String, Object> morning = new LinkedHashMap<>();
+                morning.put("id", s.getId());
+                morning.put("name", s.getName());
+                morning.put("cover", s.getCover());
+                morning.put("ticketPrice", s.getTicketPrice());
+                morning.put("rating", s.getRating());
+                morning.put("level", s.getLevel());
+                dayPlan.put("morning", morning);
+                if (s.getTicketPrice() != null) totalCost = totalCost.add(s.getTicketPrice());
+            }
+
+            // Afternoon: food
+            if (!foods.isEmpty()) {
+                LocalFood f = foods.get(d % foods.size());
+                Map<String, Object> afternoon = new LinkedHashMap<>();
+                afternoon.put("id", f.getId());
+                afternoon.put("name", f.getName());
+                afternoon.put("cover", f.getCover());
+                afternoon.put("price", f.getPrice());
+                dayPlan.put("afternoon", afternoon);
+                if (f.getPrice() != null) totalCost = totalCost.add(f.getPrice());
+            }
+
+            // Evening: hotel
+            if (!hotels.isEmpty()) {
+                Hotel h = hotels.get(d % hotels.size());
+                Map<String, Object> evening = new LinkedHashMap<>();
+                evening.put("id", h.getId());
+                evening.put("name", h.getName());
+                evening.put("cover", h.getCover());
+                evening.put("price", h.getPrice());
+                evening.put("star", h.getStar());
+                evening.put("rating", h.getRating());
+                dayPlan.put("evening", evening);
+                if (h.getPrice() != null) totalCost = totalCost.add(h.getPrice());
+            }
+
+            itinerary.add(dayPlan);
+        }
+
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("city", city);
+        result.put("days", days);
+        result.put("budget", budget);
+        result.put("totalCost", totalCost);
+        result.put("itinerary", itinerary);
+        return Result.success(result);
+    }
+
+    @PostMapping("/save-plan")
+    public Result<RoutePlan> saveAiPlan(@RequestBody Map<String, Object> body) {
+        SysUser me = CurrentUserHolder.require();
+        String title = body.get("title") == null ? "" : String.valueOf(body.get("title")).trim();
+        String city = body.get("city") == null ? "" : String.valueOf(body.get("city")).trim();
+        int days = body.get("days") == null ? 3 : Integer.parseInt(String.valueOf(body.get("days")));
+        BigDecimal budget = body.get("budget") == null ? BigDecimal.ZERO : new BigDecimal(String.valueOf(body.get("budget")));
+        String detail = body.get("detail") == null ? "" : String.valueOf(body.get("detail"));
+
+        if (title.isEmpty()) title = city + days + "日智能行程";
+
+        RoutePlan plan = new RoutePlan();
+        plan.setUserId(me.getId());
+        plan.setTitle(title);
+        plan.setCity(city);
+        plan.setStartDate(LocalDate.now());
+        plan.setEndDate(LocalDate.now().plusDays(days));
+        plan.setBudget(budget);
+        plan.setDetail(detail);
+        plan.setStatus("DRAFT");
+        plan.setSource("AI");
+        plan.setAuditStatus(0);
+        routePlanMapper.insert(plan);
+        return Result.success(plan);
     }
 
     private String buildIntro(String label, String city, int n) {

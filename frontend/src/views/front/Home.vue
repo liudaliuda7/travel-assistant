@@ -10,6 +10,15 @@
       </el-input>
     </div>
     <div class="page-container">
+      <div class="ai-plan-entry" @click="$router.push('/front/ai-plan')">
+        <div class="ai-plan-icon">🤖</div>
+        <div class="ai-plan-text">
+          <div class="ai-plan-title">智能行程规划</div>
+          <div class="ai-plan-desc">输入目的地、天数、预算，AI 自动生成每日行程安排</div>
+        </div>
+        <div class="ai-plan-arrow">→</div>
+      </div>
+
       <div class="section-title">热门景点</div>
       <div class="card-grid">
         <div class="card" v-for="s in data.hotScenics" :key="s.id" @click="$router.push('/front/scenic/'+s.id)">
@@ -87,3 +96,43 @@ function search() {
   router.push({ path: '/front/scenic', query: { keyword: kw.value } })
 }
 </script>
+
+<style scoped>
+.ai-plan-entry {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 20px 24px;
+  margin-bottom: 24px;
+  background: linear-gradient(135deg, #ecf5ff, #f0f9eb);
+  border: 1px solid #b3d8ff;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: all 0.3s;
+}
+.ai-plan-entry:hover {
+  box-shadow: 0 4px 12px rgba(64, 158, 255, 0.2);
+  transform: translateY(-2px);
+}
+.ai-plan-icon {
+  font-size: 36px;
+}
+.ai-plan-text {
+  flex: 1;
+}
+.ai-plan-title {
+  font-size: 18px;
+  font-weight: 700;
+  color: #303133;
+}
+.ai-plan-desc {
+  margin-top: 4px;
+  font-size: 14px;
+  color: #606266;
+}
+.ai-plan-arrow {
+  font-size: 24px;
+  color: #409eff;
+  font-weight: 700;
+}
+</style>

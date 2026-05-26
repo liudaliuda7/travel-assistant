@@ -178,6 +178,8 @@ CREATE TABLE route_plan (
   budget DECIMAL(10,2),
   detail CLOB,
   status VARCHAR(16) DEFAULT 'DRAFT',
+  source VARCHAR(16) DEFAULT 'MANUAL',
+  audit_status INT DEFAULT 0,
   create_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   deleted INT NOT NULL DEFAULT 0
 );

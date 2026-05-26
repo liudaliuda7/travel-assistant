@@ -12,6 +12,7 @@
           <router-link to="/front/food" :class="{active: $route.path.startsWith('/front/food')}">美食</router-link>
           <router-link to="/front/news" :class="{active: $route.path.startsWith('/front/news')}">新闻资讯</router-link>
           <router-link to="/front/ai" :class="{active: $route.path === '/front/ai'}">AI助手</router-link>
+          <router-link to="/front/ai-plan" :class="{active: $route.path === '/front/ai-plan'}">行程规划</router-link>
         </nav>
         <div class="user-area">
           <template v-if="store.isLogin">

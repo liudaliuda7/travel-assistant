@@ -46,7 +46,9 @@ export const user = {
 }
 
 export const ai = {
-  chat: (message) => http.post('/ai/chat', { message })
+  chat: (message) => http.post('/ai/chat', { message }),
+  generatePlan: (data) => http.post('/ai/generate-plan', data),
+  savePlan: (data) => http.post('/ai/save-plan', data)
 }
 
 const adminCrud = (base) => ({
@@ -81,6 +83,7 @@ export const admin = {
   },
   plan: {
     list: (params) => http.get('/admin/plan/list', { params }),
-    remove: (id) => http.delete(`/admin/plan/${id}`)
+    remove: (id) => http.delete(`/admin/plan/${id}`),
+    audit: (id, auditStatus) => http.post('/admin/plan/audit/' + id + '?auditStatus=' + auditStatus)
   }
 }

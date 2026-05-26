@@ -33,6 +33,7 @@ public class WebConfig implements WebMvcConfigurer {
                         "/auth/logout",
                         "/public/**",
                         "/ai/chat",
+                        "/ai/generate-plan",
                         "/h2/**",
                         "/error"
                 );

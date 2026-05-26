@@ -402,9 +402,11 @@ public class AdminController {
     @GetMapping("/plan/list")
     public Result<Page<RoutePlan>> planList(@RequestParam(defaultValue = "1") long page,
                                             @RequestParam(defaultValue = "10") long size,
-                                            @RequestParam(required = false) String keyword) {
+                                            @RequestParam(required = false) String keyword,
+                                            @RequestParam(required = false) String source) {
         QueryWrapper<RoutePlan> w = new QueryWrapper<>();
         if (keyword != null && !keyword.isEmpty()) w.like("title", keyword);
+        if (source != null && !source.isEmpty()) w.eq("source", source);
         w.orderByDesc("create_time");
         Page<RoutePlan> p = routePlanMapper.selectPage(new Page<>(page, size), w);
         for (RoutePlan r : p.getRecords()) {
@@ -419,6 +421,15 @@ public class AdminController {
     @DeleteMapping("/plan/{id}")
     public Result<Void> planDelete(@PathVariable Long id) {
         routePlanMapper.deleteById(id);
+        return Result.success();
+    }
+
+    @PostMapping("/plan/audit/{id}")
+    public Result<Void> planAudit(@PathVariable Long id, @RequestParam Integer auditStatus) {
+        RoutePlan p = routePlanMapper.selectById(id);
+        if (p == null) throw new BusinessException("规划不存在");
+        p.setAuditStatus(auditStatus);
+        routePlanMapper.updateById(p);
         return Result.success();
     }
 }
