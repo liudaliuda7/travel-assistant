@@ -1,0 +1,86 @@
+import http from './index'
+
+export const auth = {
+  login: (data) => http.post('/auth/login', data),
+  register: (data) => http.post('/auth/register', data),
+  me: () => http.get('/auth/me'),
+  logout: () => http.post('/auth/logout'),
+  changePassword: (data) => http.post('/auth/password', data),
+  updateProfile: (data) => http.post('/auth/profile', data)
+}
+
+export const pub = {
+  home: () => http.get('/public/home'),
+  scenicTypes: () => http.get('/public/scenic/types'),
+  scenicList: (params) => http.get('/public/scenic/list', { params }),
+  scenicDetail: (id) => http.get('/public/scenic/' + id),
+  hotelList: (params) => http.get('/public/hotel/list', { params }),
+  hotelDetail: (id) => http.get('/public/hotel/' + id),
+  routeList: (params) => http.get('/public/route/list', { params }),
+  routeDetail: (id) => http.get('/public/route/' + id),
+  foodTypes: () => http.get('/public/food/types'),
+  foodList: (params) => http.get('/public/food/list', { params }),
+  newsList: (params) => http.get('/public/news/list', { params }),
+  newsDetail: (id) => http.get('/public/news/' + id),
+  shareList: (params) => http.get('/public/share/list', { params }),
+  shareDetail: (id) => http.get('/public/share/' + id)
+}
+
+export const user = {
+  bookTicket: (data) => http.post('/user/ticket/book', data),
+  myTickets: (params) => http.get('/user/ticket/list', { params }),
+  cancelTicket: (id) => http.post('/user/ticket/cancel/' + id),
+  bookHotel: (data) => http.post('/user/hotel/book', data),
+  myHotels: (params) => http.get('/user/hotel/list', { params }),
+  cancelHotel: (id) => http.post('/user/hotel/cancel/' + id),
+  toggleFavorite: (data) => http.post('/user/favorite/toggle', data),
+  myFavorites: (params) => http.get('/user/favorite/list', { params }),
+  checkFavorite: (params) => http.get('/user/favorite/check', { params }),
+  publishShare: (data) => http.post('/user/share/publish', data),
+  myShares: () => http.get('/user/share/mine'),
+  deleteShare: (id) => http.delete('/user/share/' + id),
+  likeShare: (id) => http.post('/user/share/like/' + id),
+  savePlan: (data) => http.post('/user/plan/save', data),
+  myPlans: () => http.get('/user/plan/list'),
+  deletePlan: (id) => http.delete('/user/plan/' + id)
+}
+
+export const ai = {
+  chat: (message) => http.post('/ai/chat', { message })
+}
+
+const adminCrud = (base) => ({
+  list: (params) => http.get(`/admin/${base}/list`, { params }),
+  save: (data) => http.post(`/admin/${base}/save`, data),
+  remove: (id) => http.delete(`/admin/${base}/${id}`)
+})
+
+export const admin = {
+  dashboard: () => http.get('/admin/dashboard'),
+  user: adminCrud('user'),
+  scenicType: adminCrud('scenic-type'),
+  scenic: adminCrud('scenic'),
+  hotel: adminCrud('hotel'),
+  route: adminCrud('route'),
+  foodType: adminCrud('food-type'),
+  food: adminCrud('food'),
+  news: adminCrud('news'),
+  share: {
+    ...adminCrud('share'),
+    audit: (id, auditStatus) => http.post('/admin/share/audit/' + id + '?auditStatus=' + auditStatus)
+  },
+  ticketOrder: {
+    list: (params) => http.get('/admin/ticket-order/list', { params }),
+    updateStatus: (id, status) => http.post(`/admin/ticket-order/status/${id}?status=${status}`),
+    remove: (id) => http.delete(`/admin/ticket-order/${id}`)
+  },
+  hotelOrder: {
+    list: (params) => http.get('/admin/hotel-order/list', { params }),
+    updateStatus: (id, status) => http.post(`/admin/hotel-order/status/${id}?status=${status}`),
+    remove: (id) => http.delete(`/admin/hotel-order/${id}`)
+  },
+  plan: {
+    list: (params) => http.get('/admin/plan/list', { params }),
+    remove: (id) => http.delete(`/admin/plan/${id}`)
+  }
+}

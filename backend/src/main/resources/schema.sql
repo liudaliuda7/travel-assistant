@@ -1,0 +1,194 @@
+-- H2 schema, MySQL mode
+DROP TABLE IF EXISTS sys_user;
+CREATE TABLE sys_user (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  username VARCHAR(64) NOT NULL UNIQUE,
+  password VARCHAR(128) NOT NULL,
+  nickname VARCHAR(64),
+  avatar VARCHAR(255),
+  phone VARCHAR(32),
+  email VARCHAR(128),
+  role VARCHAR(16) NOT NULL DEFAULT 'USER',
+  status INT NOT NULL DEFAULT 1,
+  create_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  update_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  deleted INT NOT NULL DEFAULT 0
+);
+
+DROP TABLE IF EXISTS scenic_type;
+CREATE TABLE scenic_type (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(64) NOT NULL,
+  description VARCHAR(255),
+  sort_order INT DEFAULT 0,
+  create_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  deleted INT NOT NULL DEFAULT 0
+);
+
+DROP TABLE IF EXISTS scenic_spot;
+CREATE TABLE scenic_spot (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(128) NOT NULL,
+  type_id BIGINT,
+  city VARCHAR(64),
+  address VARCHAR(255),
+  cover VARCHAR(255),
+  description CLOB,
+  ticket_price DECIMAL(10,2) DEFAULT 0,
+  open_time VARCHAR(64),
+  level VARCHAR(16),
+  rating DECIMAL(3,1) DEFAULT 4.5,
+  view_count INT DEFAULT 0,
+  status INT DEFAULT 1,
+  create_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  deleted INT NOT NULL DEFAULT 0
+);
+
+DROP TABLE IF EXISTS hotel;
+CREATE TABLE hotel (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(128) NOT NULL,
+  city VARCHAR(64),
+  address VARCHAR(255),
+  cover VARCHAR(255),
+  description CLOB,
+  star INT DEFAULT 4,
+  price DECIMAL(10,2) DEFAULT 0,
+  rating DECIMAL(3,1) DEFAULT 4.5,
+  status INT DEFAULT 1,
+  create_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  deleted INT NOT NULL DEFAULT 0
+);
+
+DROP TABLE IF EXISTS travel_route;
+CREATE TABLE travel_route (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  title VARCHAR(128) NOT NULL,
+  cover VARCHAR(255),
+  city VARCHAR(64),
+  days INT DEFAULT 1,
+  price DECIMAL(10,2) DEFAULT 0,
+  description CLOB,
+  detail CLOB,
+  rating DECIMAL(3,1) DEFAULT 4.5,
+  view_count INT DEFAULT 0,
+  status INT DEFAULT 1,
+  create_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  deleted INT NOT NULL DEFAULT 0
+);
+
+DROP TABLE IF EXISTS food_type;
+CREATE TABLE food_type (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(64) NOT NULL,
+  description VARCHAR(255),
+  create_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  deleted INT NOT NULL DEFAULT 0
+);
+
+DROP TABLE IF EXISTS local_food;
+CREATE TABLE local_food (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(128) NOT NULL,
+  type_id BIGINT,
+  city VARCHAR(64),
+  cover VARCHAR(255),
+  description CLOB,
+  price DECIMAL(10,2) DEFAULT 0,
+  status INT DEFAULT 1,
+  create_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  deleted INT NOT NULL DEFAULT 0
+);
+
+DROP TABLE IF EXISTS news;
+CREATE TABLE news (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  title VARCHAR(255) NOT NULL,
+  cover VARCHAR(255),
+  summary VARCHAR(500),
+  content CLOB,
+  author VARCHAR(64) DEFAULT '管理员',
+  view_count INT DEFAULT 0,
+  status INT DEFAULT 1,
+  create_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  deleted INT NOT NULL DEFAULT 0
+);
+
+DROP TABLE IF EXISTS travel_share;
+CREATE TABLE travel_share (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  user_id BIGINT,
+  title VARCHAR(255) NOT NULL,
+  cover VARCHAR(255),
+  city VARCHAR(64),
+  content CLOB,
+  like_count INT DEFAULT 0,
+  view_count INT DEFAULT 0,
+  status INT DEFAULT 1,
+  audit_status INT DEFAULT 1,
+  create_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  deleted INT NOT NULL DEFAULT 0
+);
+
+DROP TABLE IF EXISTS ticket_order;
+CREATE TABLE ticket_order (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  order_no VARCHAR(64) NOT NULL UNIQUE,
+  user_id BIGINT NOT NULL,
+  scenic_id BIGINT NOT NULL,
+  scenic_name VARCHAR(128),
+  visit_date DATE,
+  num INT DEFAULT 1,
+  unit_price DECIMAL(10,2),
+  total_price DECIMAL(10,2),
+  contact_name VARCHAR(64),
+  contact_phone VARCHAR(32),
+  status VARCHAR(16) DEFAULT 'PAID',
+  create_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  deleted INT NOT NULL DEFAULT 0
+);
+
+DROP TABLE IF EXISTS hotel_order;
+CREATE TABLE hotel_order (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  order_no VARCHAR(64) NOT NULL UNIQUE,
+  user_id BIGINT NOT NULL,
+  hotel_id BIGINT NOT NULL,
+  hotel_name VARCHAR(128),
+  check_in DATE,
+  check_out DATE,
+  nights INT DEFAULT 1,
+  unit_price DECIMAL(10,2),
+  total_price DECIMAL(10,2),
+  contact_name VARCHAR(64),
+  contact_phone VARCHAR(32),
+  status VARCHAR(16) DEFAULT 'PAID',
+  create_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  deleted INT NOT NULL DEFAULT 0
+);
+
+DROP TABLE IF EXISTS route_plan;
+CREATE TABLE route_plan (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  user_id BIGINT NOT NULL,
+  title VARCHAR(128) NOT NULL,
+  city VARCHAR(64),
+  start_date DATE,
+  end_date DATE,
+  budget DECIMAL(10,2),
+  detail CLOB,
+  status VARCHAR(16) DEFAULT 'DRAFT',
+  create_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  deleted INT NOT NULL DEFAULT 0
+);
+
+DROP TABLE IF EXISTS favorite;
+CREATE TABLE favorite (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  user_id BIGINT NOT NULL,
+  target_type VARCHAR(16) NOT NULL,
+  target_id BIGINT NOT NULL,
+  target_name VARCHAR(128),
+  target_cover VARCHAR(255),
+  create_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);

@@ -1,0 +1,230 @@
+package com.travel.controller;
+
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.travel.common.Result;
+import com.travel.entity.*;
+import com.travel.mapper.*;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+@RestController
+@RequestMapping("/public")
+public class PublicController {
+
+    @Autowired private ScenicSpotMapper scenicSpotMapper;
+    @Autowired private ScenicTypeMapper scenicTypeMapper;
+    @Autowired private HotelMapper hotelMapper;
+    @Autowired private TravelRouteMapper travelRouteMapper;
+    @Autowired private FoodTypeMapper foodTypeMapper;
+    @Autowired private LocalFoodMapper localFoodMapper;
+    @Autowired private NewsMapper newsMapper;
+    @Autowired private TravelShareMapper travelShareMapper;
+    @Autowired private SysUserMapper userMapper;
+
+    // Scenic
+    @GetMapping("/scenic/types")
+    public Result<List<ScenicType>> scenicTypes() {
+        return Result.success(scenicTypeMapper.selectList(new QueryWrapper<ScenicType>().orderByAsc("sort_order")));
+    }
+
+    @GetMapping("/scenic/list")
+    public Result<Page<ScenicSpot>> scenicList(@RequestParam(defaultValue = "1") long page,
+                                               @RequestParam(defaultValue = "12") long size,
+                                               @RequestParam(required = false) String keyword,
+                                               @RequestParam(required = false) Long typeId,
+                                               @RequestParam(required = false) String city) {
+        QueryWrapper<ScenicSpot> w = new QueryWrapper<>();
+        w.eq("status", 1);
+        if (keyword != null && !keyword.isEmpty()) w.like("name", keyword);
+        if (typeId != null) w.eq("type_id", typeId);
+        if (city != null && !city.isEmpty()) w.eq("city", city);
+        w.orderByDesc("create_time");
+        Page<ScenicSpot> p = scenicSpotMapper.selectPage(new Page<>(page, size), w);
+        attachScenicTypeName(p.getRecords());
+        return Result.success(p);
+    }
+
+    @GetMapping("/scenic/{id}")
+    public Result<ScenicSpot> scenicDetail(@PathVariable Long id) {
+        ScenicSpot s = scenicSpotMapper.selectById(id);
+        if (s != null) {
+            s.setViewCount((s.getViewCount() == null ? 0 : s.getViewCount()) + 1);
+            scenicSpotMapper.updateById(s);
+            if (s.getTypeId() != null) {
+                ScenicType t = scenicTypeMapper.selectById(s.getTypeId());
+                if (t != null) s.setTypeName(t.getName());
+            }
+        }
+        return Result.success(s);
+    }
+
+    private void attachScenicTypeName(List<ScenicSpot> list) {
+        if (list == null || list.isEmpty()) return;
+        List<ScenicType> types = scenicTypeMapper.selectList(null);
+        Map<Long, String> m = new HashMap<>();
+        for (ScenicType t : types) m.put(t.getId(), t.getName());
+        for (ScenicSpot s : list) s.setTypeName(m.get(s.getTypeId()));
+    }
+
+    // Hotel
+    @GetMapping("/hotel/list")
+    public Result<Page<Hotel>> hotelList(@RequestParam(defaultValue = "1") long page,
+                                         @RequestParam(defaultValue = "12") long size,
+                                         @RequestParam(required = false) String keyword,
+                                         @RequestParam(required = false) String city,
+                                         @RequestParam(required = false) Integer star) {
+        QueryWrapper<Hotel> w = new QueryWrapper<>();
+        w.eq("status", 1);
+        if (keyword != null && !keyword.isEmpty()) w.like("name", keyword);
+        if (city != null && !city.isEmpty()) w.eq("city", city);
+        if (star != null) w.eq("star", star);
+        w.orderByDesc("create_time");
+        return Result.success(hotelMapper.selectPage(new Page<>(page, size), w));
+    }
+
+    @GetMapping("/hotel/{id}")
+    public Result<Hotel> hotelDetail(@PathVariable Long id) {
+        return Result.success(hotelMapper.selectById(id));
+    }
+
+    // Route
+    @GetMapping("/route/list")
+    public Result<Page<TravelRoute>> routeList(@RequestParam(defaultValue = "1") long page,
+                                               @RequestParam(defaultValue = "12") long size,
+                                               @RequestParam(required = false) String keyword,
+                                               @RequestParam(required = false) String city) {
+        QueryWrapper<TravelRoute> w = new QueryWrapper<>();
+        w.eq("status", 1);
+        if (keyword != null && !keyword.isEmpty()) w.like("title", keyword);
+        if (city != null && !city.isEmpty()) w.eq("city", city);
+        w.orderByDesc("create_time");
+        return Result.success(travelRouteMapper.selectPage(new Page<>(page, size), w));
+    }
+
+    @GetMapping("/route/{id}")
+    public Result<TravelRoute> routeDetail(@PathVariable Long id) {
+        TravelRoute r = travelRouteMapper.selectById(id);
+        if (r != null) {
+            r.setViewCount((r.getViewCount() == null ? 0 : r.getViewCount()) + 1);
+            travelRouteMapper.updateById(r);
+        }
+        return Result.success(r);
+    }
+
+    // Food
+    @GetMapping("/food/types")
+    public Result<List<FoodType>> foodTypes() {
+        return Result.success(foodTypeMapper.selectList(null));
+    }
+
+    @GetMapping("/food/list")
+    public Result<Page<LocalFood>> foodList(@RequestParam(defaultValue = "1") long page,
+                                            @RequestParam(defaultValue = "12") long size,
+                                            @RequestParam(required = false) String keyword,
+                                            @RequestParam(required = false) Long typeId,
+                                            @RequestParam(required = false) String city) {
+        QueryWrapper<LocalFood> w = new QueryWrapper<>();
+        w.eq("status", 1);
+        if (keyword != null && !keyword.isEmpty()) w.like("name", keyword);
+        if (typeId != null) w.eq("type_id", typeId);
+        if (city != null && !city.isEmpty()) w.eq("city", city);
+        Page<LocalFood> p = localFoodMapper.selectPage(new Page<>(page, size), w);
+        if (p.getRecords() != null && !p.getRecords().isEmpty()) {
+            List<FoodType> types = foodTypeMapper.selectList(null);
+            Map<Long, String> m = new HashMap<>();
+            for (FoodType t : types) m.put(t.getId(), t.getName());
+            for (LocalFood f : p.getRecords()) f.setTypeName(m.get(f.getTypeId()));
+        }
+        return Result.success(p);
+    }
+
+    // News
+    @GetMapping("/news/list")
+    public Result<Page<News>> newsList(@RequestParam(defaultValue = "1") long page,
+                                       @RequestParam(defaultValue = "10") long size,
+                                       @RequestParam(required = false) String keyword) {
+        QueryWrapper<News> w = new QueryWrapper<>();
+        w.eq("status", 1);
+        if (keyword != null && !keyword.isEmpty()) w.like("title", keyword);
+        w.orderByDesc("create_time");
+        return Result.success(newsMapper.selectPage(new Page<>(page, size), w));
+    }
+
+    @GetMapping("/news/{id}")
+    public Result<News> newsDetail(@PathVariable Long id) {
+        News n = newsMapper.selectById(id);
+        if (n != null) {
+            n.setViewCount((n.getViewCount() == null ? 0 : n.getViewCount()) + 1);
+            newsMapper.updateById(n);
+        }
+        return Result.success(n);
+    }
+
+    // Share (only audited)
+    @GetMapping("/share/list")
+    public Result<Page<TravelShare>> shareList(@RequestParam(defaultValue = "1") long page,
+                                               @RequestParam(defaultValue = "10") long size,
+                                               @RequestParam(required = false) String keyword,
+                                               @RequestParam(required = false) String city) {
+        QueryWrapper<TravelShare> w = new QueryWrapper<>();
+        w.eq("status", 1).eq("audit_status", 1);
+        if (keyword != null && !keyword.isEmpty()) w.like("title", keyword);
+        if (city != null && !city.isEmpty()) w.eq("city", city);
+        w.orderByDesc("create_time");
+        Page<TravelShare> p = travelShareMapper.selectPage(new Page<>(page, size), w);
+        attachShareUser(p.getRecords());
+        return Result.success(p);
+    }
+
+    @GetMapping("/share/{id}")
+    public Result<TravelShare> shareDetail(@PathVariable Long id) {
+        TravelShare s = travelShareMapper.selectById(id);
+        if (s != null) {
+            s.setViewCount((s.getViewCount() == null ? 0 : s.getViewCount()) + 1);
+            travelShareMapper.updateById(s);
+            if (s.getUserId() != null) {
+                SysUser u = userMapper.selectById(s.getUserId());
+                if (u != null) {
+                    s.setUsername(u.getUsername());
+                    s.setNickname(u.getNickname());
+                }
+            }
+        }
+        return Result.success(s);
+    }
+
+    private void attachShareUser(List<TravelShare> list) {
+        if (list == null || list.isEmpty()) return;
+        for (TravelShare s : list) {
+            if (s.getUserId() != null) {
+                SysUser u = userMapper.selectById(s.getUserId());
+                if (u != null) {
+                    s.setUsername(u.getUsername());
+                    s.setNickname(u.getNickname());
+                }
+            }
+        }
+    }
+
+    // Home aggregation
+    @GetMapping("/home")
+    public Result<Map<String, Object>> home() {
+        Map<String, Object> data = new HashMap<>();
+        data.put("hotScenics", scenicSpotMapper.selectList(
+                new QueryWrapper<ScenicSpot>().eq("status", 1).orderByDesc("view_count").last("limit 6")));
+        data.put("hotHotels", hotelMapper.selectList(
+                new QueryWrapper<Hotel>().eq("status", 1).orderByDesc("rating").last("limit 4")));
+        data.put("hotRoutes", travelRouteMapper.selectList(
+                new QueryWrapper<TravelRoute>().eq("status", 1).orderByDesc("view_count").last("limit 4")));
+        data.put("recentNews", newsMapper.selectList(
+                new QueryWrapper<News>().eq("status", 1).orderByDesc("create_time").last("limit 4")));
+        data.put("recentShares", travelShareMapper.selectList(
+                new QueryWrapper<TravelShare>().eq("status", 1).eq("audit_status", 1).orderByDesc("create_time").last("limit 4")));
+        return Result.success(data);
+    }
+}

@@ -1,0 +1,275 @@
+package com.travel.controller;
+
+import cn.hutool.core.util.IdUtil;
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.travel.common.BusinessException;
+import com.travel.common.CurrentUserHolder;
+import com.travel.common.Result;
+import com.travel.entity.*;
+import com.travel.mapper.*;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.web.bind.annotation.*;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+@RestController
+@RequestMapping("/user")
+public class UserController {
+
+    @Autowired private TicketOrderMapper ticketOrderMapper;
+    @Autowired private HotelOrderMapper hotelOrderMapper;
+    @Autowired private FavoriteMapper favoriteMapper;
+    @Autowired private ScenicSpotMapper scenicSpotMapper;
+    @Autowired private HotelMapper hotelMapper;
+    @Autowired private TravelRouteMapper travelRouteMapper;
+    @Autowired private TravelShareMapper travelShareMapper;
+    @Autowired private RoutePlanMapper routePlanMapper;
+
+    // ---------- Ticket order ----------
+    @PostMapping("/ticket/book")
+    public Result<TicketOrder> bookTicket(@RequestBody TicketOrder body) {
+        SysUser me = CurrentUserHolder.require();
+        if (body.getScenicId() == null || body.getVisitDate() == null) {
+            throw new BusinessException("景点和日期必填");
+        }
+        ScenicSpot s = scenicSpotMapper.selectById(body.getScenicId());
+        if (s == null) throw new BusinessException("景点不存在");
+        TicketOrder o = new TicketOrder();
+        o.setOrderNo("T" + IdUtil.getSnowflakeNextIdStr().substring(0, 14));
+        o.setUserId(me.getId());
+        o.setScenicId(s.getId());
+        o.setScenicName(s.getName());
+        o.setVisitDate(body.getVisitDate());
+        o.setNum(body.getNum() == null || body.getNum() < 1 ? 1 : body.getNum());
+        o.setUnitPrice(s.getTicketPrice() == null ? BigDecimal.ZERO : s.getTicketPrice());
+        o.setTotalPrice(o.getUnitPrice().multiply(BigDecimal.valueOf(o.getNum())));
+        o.setContactName(body.getContactName() == null ? me.getNickname() : body.getContactName());
+        o.setContactPhone(body.getContactPhone() == null ? me.getPhone() : body.getContactPhone());
+        o.setStatus("PAID");
+        ticketOrderMapper.insert(o);
+        return Result.success(o);
+    }
+
+    @GetMapping("/ticket/list")
+    public Result<Page<TicketOrder>> myTickets(@RequestParam(defaultValue = "1") long page,
+                                               @RequestParam(defaultValue = "10") long size) {
+        SysUser me = CurrentUserHolder.require();
+        return Result.success(ticketOrderMapper.selectPage(new Page<>(page, size),
+                new QueryWrapper<TicketOrder>().eq("user_id", me.getId()).orderByDesc("create_time")));
+    }
+
+    @PostMapping("/ticket/cancel/{id}")
+    public Result<Void> cancelTicket(@PathVariable Long id) {
+        SysUser me = CurrentUserHolder.require();
+        TicketOrder o = ticketOrderMapper.selectById(id);
+        if (o == null || !o.getUserId().equals(me.getId())) throw new BusinessException("订单不存在");
+        o.setStatus("CANCELLED");
+        ticketOrderMapper.updateById(o);
+        return Result.success();
+    }
+
+    // ---------- Hotel order ----------
+    @PostMapping("/hotel/book")
+    public Result<HotelOrder> bookHotel(@RequestBody HotelOrder body) {
+        SysUser me = CurrentUserHolder.require();
+        if (body.getHotelId() == null || body.getCheckIn() == null || body.getCheckOut() == null) {
+            throw new BusinessException("酒店与入住时间必填");
+        }
+        Hotel h = hotelMapper.selectById(body.getHotelId());
+        if (h == null) throw new BusinessException("酒店不存在");
+        long nights = ChronoUnit.DAYS.between(body.getCheckIn(), body.getCheckOut());
+        if (nights < 1) throw new BusinessException("退房日期需晚于入住");
+        HotelOrder o = new HotelOrder();
+        o.setOrderNo("H" + IdUtil.getSnowflakeNextIdStr().substring(0, 14));
+        o.setUserId(me.getId());
+        o.setHotelId(h.getId());
+        o.setHotelName(h.getName());
+        o.setCheckIn(body.getCheckIn());
+        o.setCheckOut(body.getCheckOut());
+        o.setNights((int) nights);
+        o.setUnitPrice(h.getPrice());
+        o.setTotalPrice(h.getPrice().multiply(BigDecimal.valueOf(nights)));
+        o.setContactName(body.getContactName() == null ? me.getNickname() : body.getContactName());
+        o.setContactPhone(body.getContactPhone() == null ? me.getPhone() : body.getContactPhone());
+        o.setStatus("PAID");
+        hotelOrderMapper.insert(o);
+        return Result.success(o);
+    }
+
+    @GetMapping("/hotel/list")
+    public Result<Page<HotelOrder>> myHotels(@RequestParam(defaultValue = "1") long page,
+                                             @RequestParam(defaultValue = "10") long size) {
+        SysUser me = CurrentUserHolder.require();
+        return Result.success(hotelOrderMapper.selectPage(new Page<>(page, size),
+                new QueryWrapper<HotelOrder>().eq("user_id", me.getId()).orderByDesc("create_time")));
+    }
+
+    @PostMapping("/hotel/cancel/{id}")
+    public Result<Void> cancelHotel(@PathVariable Long id) {
+        SysUser me = CurrentUserHolder.require();
+        HotelOrder o = hotelOrderMapper.selectById(id);
+        if (o == null || !o.getUserId().equals(me.getId())) throw new BusinessException("订单不存在");
+        o.setStatus("CANCELLED");
+        hotelOrderMapper.updateById(o);
+        return Result.success();
+    }
+
+    // ---------- Favorite ----------
+    @PostMapping("/favorite/toggle")
+    public Result<Map<String, Object>> toggleFavorite(@RequestBody Map<String, Object> body) {
+        SysUser me = CurrentUserHolder.require();
+        String type = String.valueOf(body.get("targetType"));
+        Long tid = body.get("targetId") == null ? null : Long.valueOf(String.valueOf(body.get("targetId")));
+        if (tid == null || type == null) throw new BusinessException("参数缺失");
+        Favorite exist = favoriteMapper.selectOne(new QueryWrapper<Favorite>()
+                .eq("user_id", me.getId()).eq("target_type", type).eq("target_id", tid));
+        Map<String, Object> res = new HashMap<>();
+        if (exist != null) {
+            favoriteMapper.deleteById(exist.getId());
+            res.put("favorited", false);
+        } else {
+            Favorite f = new Favorite();
+            f.setUserId(me.getId());
+            f.setTargetType(type);
+            f.setTargetId(tid);
+            // resolve name/cover
+            switch (type) {
+                case "SCENIC": {
+                    ScenicSpot s = scenicSpotMapper.selectById(tid);
+                    if (s != null) { f.setTargetName(s.getName()); f.setTargetCover(s.getCover()); }
+                    break;
+                }
+                case "HOTEL": {
+                    Hotel h = hotelMapper.selectById(tid);
+                    if (h != null) { f.setTargetName(h.getName()); f.setTargetCover(h.getCover()); }
+                    break;
+                }
+                case "ROUTE": {
+                    TravelRoute r = travelRouteMapper.selectById(tid);
+                    if (r != null) { f.setTargetName(r.getTitle()); f.setTargetCover(r.getCover()); }
+                    break;
+                }
+                default: break;
+            }
+            favoriteMapper.insert(f);
+            res.put("favorited", true);
+        }
+        return Result.success(res);
+    }
+
+    @GetMapping("/favorite/list")
+    public Result<List<Favorite>> myFavorites(@RequestParam(required = false) String targetType) {
+        SysUser me = CurrentUserHolder.require();
+        QueryWrapper<Favorite> w = new QueryWrapper<>();
+        w.eq("user_id", me.getId());
+        if (targetType != null && !targetType.isEmpty()) w.eq("target_type", targetType);
+        w.orderByDesc("create_time");
+        return Result.success(favoriteMapper.selectList(w));
+    }
+
+    @GetMapping("/favorite/check")
+    public Result<Boolean> checkFavorite(@RequestParam String targetType, @RequestParam Long targetId) {
+        SysUser me = CurrentUserHolder.require();
+        Long c = favoriteMapper.selectCount(new QueryWrapper<Favorite>()
+                .eq("user_id", me.getId()).eq("target_type", targetType).eq("target_id", targetId));
+        return Result.success(c > 0);
+    }
+
+    // ---------- Travel share (publish) ----------
+    @PostMapping("/share/publish")
+    public Result<TravelShare> publishShare(@RequestBody TravelShare body) {
+        SysUser me = CurrentUserHolder.require();
+        if (body.getTitle() == null || body.getTitle().isEmpty()) throw new BusinessException("标题必填");
+        TravelShare s = new TravelShare();
+        s.setUserId(me.getId());
+        s.setTitle(body.getTitle());
+        s.setCity(body.getCity());
+        s.setCover(body.getCover() == null ? "https://picsum.photos/seed/share" + System.currentTimeMillis() + "/600/400" : body.getCover());
+        s.setContent(body.getContent());
+        s.setLikeCount(0);
+        s.setViewCount(0);
+        s.setStatus(1);
+        s.setAuditStatus(1);
+        travelShareMapper.insert(s);
+        return Result.success(s);
+    }
+
+    @GetMapping("/share/mine")
+    public Result<List<TravelShare>> myShares() {
+        SysUser me = CurrentUserHolder.require();
+        return Result.success(travelShareMapper.selectList(
+                new QueryWrapper<TravelShare>().eq("user_id", me.getId()).orderByDesc("create_time")));
+    }
+
+    @DeleteMapping("/share/{id}")
+    public Result<Void> deleteShare(@PathVariable Long id) {
+        SysUser me = CurrentUserHolder.require();
+        TravelShare s = travelShareMapper.selectById(id);
+        if (s == null || !s.getUserId().equals(me.getId())) throw new BusinessException("无权操作");
+        travelShareMapper.deleteById(id);
+        return Result.success();
+    }
+
+    // ---------- Route plan ----------
+    @PostMapping("/plan/save")
+    public Result<RoutePlan> savePlan(@RequestBody RoutePlan body) {
+        SysUser me = CurrentUserHolder.require();
+        if (body.getTitle() == null) throw new BusinessException("标题必填");
+        if (body.getId() != null) {
+            RoutePlan db = routePlanMapper.selectById(body.getId());
+            if (db == null || !db.getUserId().equals(me.getId())) throw new BusinessException("无权操作");
+            db.setTitle(body.getTitle());
+            db.setCity(body.getCity());
+            db.setStartDate(body.getStartDate());
+            db.setEndDate(body.getEndDate());
+            db.setBudget(body.getBudget());
+            db.setDetail(body.getDetail());
+            db.setStatus(body.getStatus() == null ? "DRAFT" : body.getStatus());
+            routePlanMapper.updateById(db);
+            return Result.success(db);
+        }
+        RoutePlan p = new RoutePlan();
+        p.setUserId(me.getId());
+        p.setTitle(body.getTitle());
+        p.setCity(body.getCity());
+        p.setStartDate(body.getStartDate());
+        p.setEndDate(body.getEndDate());
+        p.setBudget(body.getBudget());
+        p.setDetail(body.getDetail());
+        p.setStatus(body.getStatus() == null ? "DRAFT" : body.getStatus());
+        routePlanMapper.insert(p);
+        return Result.success(p);
+    }
+
+    @GetMapping("/plan/list")
+    public Result<List<RoutePlan>> myPlans() {
+        SysUser me = CurrentUserHolder.require();
+        return Result.success(routePlanMapper.selectList(
+                new QueryWrapper<RoutePlan>().eq("user_id", me.getId()).orderByDesc("create_time")));
+    }
+
+    @DeleteMapping("/plan/{id}")
+    public Result<Void> deletePlan(@PathVariable Long id) {
+        SysUser me = CurrentUserHolder.require();
+        RoutePlan p = routePlanMapper.selectById(id);
+        if (p == null || !p.getUserId().equals(me.getId())) throw new BusinessException("无权操作");
+        routePlanMapper.deleteById(id);
+        return Result.success();
+    }
+
+    @PostMapping("/share/like/{id}")
+    public Result<Void> likeShare(@PathVariable Long id) {
+        TravelShare s = travelShareMapper.selectById(id);
+        if (s != null) {
+            s.setLikeCount((s.getLikeCount() == null ? 0 : s.getLikeCount()) + 1);
+            travelShareMapper.updateById(s);
+        }
+        return Result.success();
+    }
+}

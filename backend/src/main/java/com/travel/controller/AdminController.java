@@ -1,0 +1,424 @@
+package com.travel.controller;
+
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.travel.common.BusinessException;
+import com.travel.common.Result;
+import com.travel.entity.*;
+import com.travel.mapper.*;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+@RestController
+@RequestMapping("/admin")
+public class AdminController {
+
+    @Autowired private SysUserMapper userMapper;
+    @Autowired private ScenicTypeMapper scenicTypeMapper;
+    @Autowired private ScenicSpotMapper scenicSpotMapper;
+    @Autowired private HotelMapper hotelMapper;
+    @Autowired private TravelRouteMapper travelRouteMapper;
+    @Autowired private FoodTypeMapper foodTypeMapper;
+    @Autowired private LocalFoodMapper localFoodMapper;
+    @Autowired private NewsMapper newsMapper;
+    @Autowired private TravelShareMapper travelShareMapper;
+    @Autowired private TicketOrderMapper ticketOrderMapper;
+    @Autowired private HotelOrderMapper hotelOrderMapper;
+    @Autowired private RoutePlanMapper routePlanMapper;
+
+    // ---- Dashboard ----
+    @GetMapping("/dashboard")
+    public Result<Map<String, Object>> dashboard() {
+        Map<String, Object> m = new HashMap<>();
+        m.put("userCount", userMapper.selectCount(null));
+        m.put("scenicCount", scenicSpotMapper.selectCount(null));
+        m.put("hotelCount", hotelMapper.selectCount(null));
+        m.put("routeCount", travelRouteMapper.selectCount(null));
+        m.put("foodCount", localFoodMapper.selectCount(null));
+        m.put("ticketOrderCount", ticketOrderMapper.selectCount(null));
+        m.put("hotelOrderCount", hotelOrderMapper.selectCount(null));
+        m.put("shareCount", travelShareMapper.selectCount(null));
+        m.put("planCount", routePlanMapper.selectCount(null));
+        return Result.success(m);
+    }
+
+    // ---- Users ----
+    @GetMapping("/user/list")
+    public Result<Page<SysUser>> userList(@RequestParam(defaultValue = "1") long page,
+                                          @RequestParam(defaultValue = "10") long size,
+                                          @RequestParam(required = false) String keyword) {
+        QueryWrapper<SysUser> w = new QueryWrapper<>();
+        if (keyword != null && !keyword.isEmpty()) {
+            w.like("username", keyword).or().like("nickname", keyword);
+        }
+        w.orderByDesc("create_time");
+        Page<SysUser> p = userMapper.selectPage(new Page<>(page, size), w);
+        for (SysUser u : p.getRecords()) u.setPassword(null);
+        return Result.success(p);
+    }
+
+    @PostMapping("/user/save")
+    public Result<SysUser> userSave(@RequestBody SysUser body) {
+        if (body.getId() == null) {
+            if (body.getPassword() == null || body.getPassword().isEmpty()) body.setPassword("123456");
+            if (body.getRole() == null) body.setRole("USER");
+            if (body.getStatus() == null) body.setStatus(1);
+            Long count = userMapper.selectCount(new QueryWrapper<SysUser>().eq("username", body.getUsername()));
+            if (count > 0) throw new BusinessException("用户名已存在");
+            userMapper.insert(body);
+        } else {
+            SysUser db = userMapper.selectById(body.getId());
+            if (db == null) throw new BusinessException("用户不存在");
+            db.setNickname(body.getNickname());
+            db.setPhone(body.getPhone());
+            db.setEmail(body.getEmail());
+            if (body.getRole() != null) db.setRole(body.getRole());
+            if (body.getStatus() != null) db.setStatus(body.getStatus());
+            if (body.getPassword() != null && !body.getPassword().isEmpty()) db.setPassword(body.getPassword());
+            userMapper.updateById(db);
+            body = db;
+        }
+        body.setPassword(null);
+        return Result.success(body);
+    }
+
+    @DeleteMapping("/user/{id}")
+    public Result<Void> userDelete(@PathVariable Long id) {
+        userMapper.deleteById(id);
+        return Result.success();
+    }
+
+    // ---- Scenic types ----
+    @GetMapping("/scenic-type/list")
+    public Result<List<ScenicType>> scenicTypeList(@RequestParam(required = false) String keyword) {
+        QueryWrapper<ScenicType> w = new QueryWrapper<>();
+        if (keyword != null && !keyword.isEmpty()) w.like("name", keyword);
+        w.orderByAsc("sort_order");
+        return Result.success(scenicTypeMapper.selectList(w));
+    }
+
+    @PostMapping("/scenic-type/save")
+    public Result<ScenicType> scenicTypeSave(@RequestBody ScenicType body) {
+        if (body.getId() == null) scenicTypeMapper.insert(body);
+        else scenicTypeMapper.updateById(body);
+        return Result.success(body);
+    }
+
+    @DeleteMapping("/scenic-type/{id}")
+    public Result<Void> scenicTypeDelete(@PathVariable Long id) {
+        scenicTypeMapper.deleteById(id);
+        return Result.success();
+    }
+
+    // ---- Scenic ----
+    @GetMapping("/scenic/list")
+    public Result<Page<ScenicSpot>> scenicList(@RequestParam(defaultValue = "1") long page,
+                                               @RequestParam(defaultValue = "10") long size,
+                                               @RequestParam(required = false) String keyword,
+                                               @RequestParam(required = false) Long typeId) {
+        QueryWrapper<ScenicSpot> w = new QueryWrapper<>();
+        if (keyword != null && !keyword.isEmpty()) w.like("name", keyword);
+        if (typeId != null) w.eq("type_id", typeId);
+        w.orderByDesc("create_time");
+        Page<ScenicSpot> p = scenicSpotMapper.selectPage(new Page<>(page, size), w);
+        // attach type names
+        if (!p.getRecords().isEmpty()) {
+            List<ScenicType> types = scenicTypeMapper.selectList(null);
+            Map<Long, String> m = new HashMap<>();
+            for (ScenicType t : types) m.put(t.getId(), t.getName());
+            for (ScenicSpot s : p.getRecords()) s.setTypeName(m.get(s.getTypeId()));
+        }
+        return Result.success(p);
+    }
+
+    @PostMapping("/scenic/save")
+    public Result<ScenicSpot> scenicSave(@RequestBody ScenicSpot body) {
+        if (body.getStatus() == null) body.setStatus(1);
+        if (body.getId() == null) scenicSpotMapper.insert(body);
+        else scenicSpotMapper.updateById(body);
+        return Result.success(body);
+    }
+
+    @DeleteMapping("/scenic/{id}")
+    public Result<Void> scenicDelete(@PathVariable Long id) {
+        scenicSpotMapper.deleteById(id);
+        return Result.success();
+    }
+
+    // ---- Hotel ----
+    @GetMapping("/hotel/list")
+    public Result<Page<Hotel>> hotelList(@RequestParam(defaultValue = "1") long page,
+                                         @RequestParam(defaultValue = "10") long size,
+                                         @RequestParam(required = false) String keyword) {
+        QueryWrapper<Hotel> w = new QueryWrapper<>();
+        if (keyword != null && !keyword.isEmpty()) w.like("name", keyword);
+        w.orderByDesc("create_time");
+        return Result.success(hotelMapper.selectPage(new Page<>(page, size), w));
+    }
+
+    @PostMapping("/hotel/save")
+    public Result<Hotel> hotelSave(@RequestBody Hotel body) {
+        if (body.getStatus() == null) body.setStatus(1);
+        if (body.getId() == null) hotelMapper.insert(body);
+        else hotelMapper.updateById(body);
+        return Result.success(body);
+    }
+
+    @DeleteMapping("/hotel/{id}")
+    public Result<Void> hotelDelete(@PathVariable Long id) {
+        hotelMapper.deleteById(id);
+        return Result.success();
+    }
+
+    // ---- Travel route ----
+    @GetMapping("/route/list")
+    public Result<Page<TravelRoute>> routeList(@RequestParam(defaultValue = "1") long page,
+                                               @RequestParam(defaultValue = "10") long size,
+                                               @RequestParam(required = false) String keyword) {
+        QueryWrapper<TravelRoute> w = new QueryWrapper<>();
+        if (keyword != null && !keyword.isEmpty()) w.like("title", keyword);
+        w.orderByDesc("create_time");
+        return Result.success(travelRouteMapper.selectPage(new Page<>(page, size), w));
+    }
+
+    @PostMapping("/route/save")
+    public Result<TravelRoute> routeSave(@RequestBody TravelRoute body) {
+        if (body.getStatus() == null) body.setStatus(1);
+        if (body.getId() == null) travelRouteMapper.insert(body);
+        else travelRouteMapper.updateById(body);
+        return Result.success(body);
+    }
+
+    @DeleteMapping("/route/{id}")
+    public Result<Void> routeDelete(@PathVariable Long id) {
+        travelRouteMapper.deleteById(id);
+        return Result.success();
+    }
+
+    // ---- Food types ----
+    @GetMapping("/food-type/list")
+    public Result<List<FoodType>> foodTypeList(@RequestParam(required = false) String keyword) {
+        QueryWrapper<FoodType> w = new QueryWrapper<>();
+        if (keyword != null && !keyword.isEmpty()) w.like("name", keyword);
+        return Result.success(foodTypeMapper.selectList(w));
+    }
+
+    @PostMapping("/food-type/save")
+    public Result<FoodType> foodTypeSave(@RequestBody FoodType body) {
+        if (body.getId() == null) foodTypeMapper.insert(body);
+        else foodTypeMapper.updateById(body);
+        return Result.success(body);
+    }
+
+    @DeleteMapping("/food-type/{id}")
+    public Result<Void> foodTypeDelete(@PathVariable Long id) {
+        foodTypeMapper.deleteById(id);
+        return Result.success();
+    }
+
+    // ---- Local food ----
+    @GetMapping("/food/list")
+    public Result<Page<LocalFood>> foodList(@RequestParam(defaultValue = "1") long page,
+                                            @RequestParam(defaultValue = "10") long size,
+                                            @RequestParam(required = false) String keyword) {
+        QueryWrapper<LocalFood> w = new QueryWrapper<>();
+        if (keyword != null && !keyword.isEmpty()) w.like("name", keyword);
+        w.orderByDesc("create_time");
+        Page<LocalFood> p = localFoodMapper.selectPage(new Page<>(page, size), w);
+        if (!p.getRecords().isEmpty()) {
+            List<FoodType> types = foodTypeMapper.selectList(null);
+            Map<Long, String> m = new HashMap<>();
+            for (FoodType t : types) m.put(t.getId(), t.getName());
+            for (LocalFood f : p.getRecords()) f.setTypeName(m.get(f.getTypeId()));
+        }
+        return Result.success(p);
+    }
+
+    @PostMapping("/food/save")
+    public Result<LocalFood> foodSave(@RequestBody LocalFood body) {
+        if (body.getStatus() == null) body.setStatus(1);
+        if (body.getId() == null) localFoodMapper.insert(body);
+        else localFoodMapper.updateById(body);
+        return Result.success(body);
+    }
+
+    @DeleteMapping("/food/{id}")
+    public Result<Void> foodDelete(@PathVariable Long id) {
+        localFoodMapper.deleteById(id);
+        return Result.success();
+    }
+
+    // ---- News ----
+    @GetMapping("/news/list")
+    public Result<Page<News>> newsList(@RequestParam(defaultValue = "1") long page,
+                                       @RequestParam(defaultValue = "10") long size,
+                                       @RequestParam(required = false) String keyword) {
+        QueryWrapper<News> w = new QueryWrapper<>();
+        if (keyword != null && !keyword.isEmpty()) w.like("title", keyword);
+        w.orderByDesc("create_time");
+        return Result.success(newsMapper.selectPage(new Page<>(page, size), w));
+    }
+
+    @PostMapping("/news/save")
+    public Result<News> newsSave(@RequestBody News body) {
+        if (body.getStatus() == null) body.setStatus(1);
+        if (body.getId() == null) newsMapper.insert(body);
+        else newsMapper.updateById(body);
+        return Result.success(body);
+    }
+
+    @DeleteMapping("/news/{id}")
+    public Result<Void> newsDelete(@PathVariable Long id) {
+        newsMapper.deleteById(id);
+        return Result.success();
+    }
+
+    // ---- Travel share ----
+    @GetMapping("/share/list")
+    public Result<Page<TravelShare>> shareList(@RequestParam(defaultValue = "1") long page,
+                                               @RequestParam(defaultValue = "10") long size,
+                                               @RequestParam(required = false) String keyword,
+                                               @RequestParam(required = false) Integer auditStatus) {
+        QueryWrapper<TravelShare> w = new QueryWrapper<>();
+        if (keyword != null && !keyword.isEmpty()) w.like("title", keyword);
+        if (auditStatus != null) w.eq("audit_status", auditStatus);
+        w.orderByDesc("create_time");
+        Page<TravelShare> p = travelShareMapper.selectPage(new Page<>(page, size), w);
+        for (TravelShare s : p.getRecords()) {
+            if (s.getUserId() != null) {
+                SysUser u = userMapper.selectById(s.getUserId());
+                if (u != null) {
+                    s.setUsername(u.getUsername());
+                    s.setNickname(u.getNickname());
+                }
+            }
+        }
+        return Result.success(p);
+    }
+
+    @PostMapping("/share/save")
+    public Result<TravelShare> shareSave(@RequestBody TravelShare body) {
+        if (body.getStatus() == null) body.setStatus(1);
+        if (body.getAuditStatus() == null) body.setAuditStatus(1);
+        if (body.getId() == null) travelShareMapper.insert(body);
+        else travelShareMapper.updateById(body);
+        return Result.success(body);
+    }
+
+    @DeleteMapping("/share/{id}")
+    public Result<Void> shareDelete(@PathVariable Long id) {
+        travelShareMapper.deleteById(id);
+        return Result.success();
+    }
+
+    @PostMapping("/share/audit/{id}")
+    public Result<Void> shareAudit(@PathVariable Long id, @RequestParam Integer auditStatus) {
+        TravelShare s = travelShareMapper.selectById(id);
+        if (s == null) throw new BusinessException("分享不存在");
+        s.setAuditStatus(auditStatus);
+        travelShareMapper.updateById(s);
+        return Result.success();
+    }
+
+    // ---- Ticket orders ----
+    @GetMapping("/ticket-order/list")
+    public Result<Page<TicketOrder>> ticketOrderList(@RequestParam(defaultValue = "1") long page,
+                                                     @RequestParam(defaultValue = "10") long size,
+                                                     @RequestParam(required = false) String keyword,
+                                                     @RequestParam(required = false) String status) {
+        QueryWrapper<TicketOrder> w = new QueryWrapper<>();
+        if (keyword != null && !keyword.isEmpty()) {
+            w.and(qq -> qq.like("order_no", keyword).or().like("scenic_name", keyword));
+        }
+        if (status != null && !status.isEmpty()) w.eq("status", status);
+        w.orderByDesc("create_time");
+        Page<TicketOrder> p = ticketOrderMapper.selectPage(new Page<>(page, size), w);
+        for (TicketOrder o : p.getRecords()) {
+            if (o.getUserId() != null) {
+                SysUser u = userMapper.selectById(o.getUserId());
+                if (u != null) o.setUsername(u.getUsername());
+            }
+        }
+        return Result.success(p);
+    }
+
+    @PostMapping("/ticket-order/status/{id}")
+    public Result<Void> ticketUpdateStatus(@PathVariable Long id, @RequestParam String status) {
+        TicketOrder o = ticketOrderMapper.selectById(id);
+        if (o == null) throw new BusinessException("订单不存在");
+        o.setStatus(status);
+        ticketOrderMapper.updateById(o);
+        return Result.success();
+    }
+
+    @DeleteMapping("/ticket-order/{id}")
+    public Result<Void> ticketOrderDelete(@PathVariable Long id) {
+        ticketOrderMapper.deleteById(id);
+        return Result.success();
+    }
+
+    // ---- Hotel orders ----
+    @GetMapping("/hotel-order/list")
+    public Result<Page<HotelOrder>> hotelOrderList(@RequestParam(defaultValue = "1") long page,
+                                                   @RequestParam(defaultValue = "10") long size,
+                                                   @RequestParam(required = false) String keyword,
+                                                   @RequestParam(required = false) String status) {
+        QueryWrapper<HotelOrder> w = new QueryWrapper<>();
+        if (keyword != null && !keyword.isEmpty()) {
+            w.and(qq -> qq.like("order_no", keyword).or().like("hotel_name", keyword));
+        }
+        if (status != null && !status.isEmpty()) w.eq("status", status);
+        w.orderByDesc("create_time");
+        Page<HotelOrder> p = hotelOrderMapper.selectPage(new Page<>(page, size), w);
+        for (HotelOrder o : p.getRecords()) {
+            if (o.getUserId() != null) {
+                SysUser u = userMapper.selectById(o.getUserId());
+                if (u != null) o.setUsername(u.getUsername());
+            }
+        }
+        return Result.success(p);
+    }
+
+    @PostMapping("/hotel-order/status/{id}")
+    public Result<Void> hotelOrderStatus(@PathVariable Long id, @RequestParam String status) {
+        HotelOrder o = hotelOrderMapper.selectById(id);
+        if (o == null) throw new BusinessException("订单不存在");
+        o.setStatus(status);
+        hotelOrderMapper.updateById(o);
+        return Result.success();
+    }
+
+    @DeleteMapping("/hotel-order/{id}")
+    public Result<Void> hotelOrderDelete(@PathVariable Long id) {
+        hotelOrderMapper.deleteById(id);
+        return Result.success();
+    }
+
+    // ---- Route plans ----
+    @GetMapping("/plan/list")
+    public Result<Page<RoutePlan>> planList(@RequestParam(defaultValue = "1") long page,
+                                            @RequestParam(defaultValue = "10") long size,
+                                            @RequestParam(required = false) String keyword) {
+        QueryWrapper<RoutePlan> w = new QueryWrapper<>();
+        if (keyword != null && !keyword.isEmpty()) w.like("title", keyword);
+        w.orderByDesc("create_time");
+        Page<RoutePlan> p = routePlanMapper.selectPage(new Page<>(page, size), w);
+        for (RoutePlan r : p.getRecords()) {
+            if (r.getUserId() != null) {
+                SysUser u = userMapper.selectById(r.getUserId());
+                if (u != null) r.setUsername(u.getUsername());
+            }
+        }
+        return Result.success(p);
+    }
+
+    @DeleteMapping("/plan/{id}")
+    public Result<Void> planDelete(@PathVariable Long id) {
+        routePlanMapper.deleteById(id);
+        return Result.success();
+    }
+}

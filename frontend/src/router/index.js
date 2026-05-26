@@ -1,0 +1,82 @@
+import { createRouter, createWebHistory } from 'vue-router'
+import { useUserStore } from '../store/user'
+
+const routes = [
+  { path: '/', redirect: '/front/home' },
+  { path: '/login', component: () => import('../views/login/Login.vue') },
+  { path: '/admin/login', component: () => import('../views/login/AdminLogin.vue') },
+  {
+    path: '/front',
+    component: () => import('../layouts/FrontLayout.vue'),
+    children: [
+      { path: 'home', component: () => import('../views/front/Home.vue') },
+      { path: 'scenic', component: () => import('../views/front/Scenic.vue') },
+      { path: 'scenic/:id', component: () => import('../views/front/ScenicDetail.vue') },
+      { path: 'hotel', component: () => import('../views/front/Hotel.vue') },
+      { path: 'hotel/:id', component: () => import('../views/front/HotelDetail.vue') },
+      { path: 'route', component: () => import('../views/front/Route.vue') },
+      { path: 'route/:id', component: () => import('../views/front/RouteDetail.vue') },
+      { path: 'share', component: () => import('../views/front/Share.vue') },
+      { path: 'share/:id', component: () => import('../views/front/ShareDetail.vue') },
+      { path: 'food', component: () => import('../views/front/Food.vue') },
+      { path: 'news', component: () => import('../views/front/News.vue') },
+      { path: 'news/:id', component: () => import('../views/front/NewsDetail.vue') },
+      { path: 'ai', component: () => import('../views/front/AiChat.vue') },
+      {
+        path: 'me', component: () => import('../views/front/Me.vue'), meta: { requireAuth: true },
+        children: [
+          { path: '', redirect: '/front/me/profile' },
+          { path: 'profile', component: () => import('../views/front/me/Profile.vue') },
+          { path: 'password', component: () => import('../views/front/me/Password.vue') },
+          { path: 'tickets', component: () => import('../views/front/me/MyTickets.vue') },
+          { path: 'hotels', component: () => import('../views/front/me/MyHotels.vue') },
+          { path: 'shares', component: () => import('../views/front/me/MyShares.vue') },
+          { path: 'plans', component: () => import('../views/front/me/MyPlans.vue') },
+          { path: 'favorites', component: () => import('../views/front/me/MyFavorites.vue') }
+        ]
+      }
+    ]
+  },
+  {
+    path: '/admin',
+    component: () => import('../layouts/AdminLayout.vue'),
+    meta: { requireAuth: true, requireAdmin: true },
+    children: [
+      { path: '', redirect: '/admin/dashboard' },
+      { path: 'dashboard', component: () => import('../views/admin/Dashboard.vue') },
+      { path: 'users', component: () => import('../views/admin/Users.vue') },
+      { path: 'scenic-types', component: () => import('../views/admin/ScenicTypes.vue') },
+      { path: 'scenics', component: () => import('../views/admin/Scenics.vue') },
+      { path: 'hotels', component: () => import('../views/admin/Hotels.vue') },
+      { path: 'routes', component: () => import('../views/admin/Routes.vue') },
+      { path: 'food-types', component: () => import('../views/admin/FoodTypes.vue') },
+      { path: 'foods', component: () => import('../views/admin/Foods.vue') },
+      { path: 'news', component: () => import('../views/admin/News.vue') },
+      { path: 'shares', component: () => import('../views/admin/Shares.vue') },
+      { path: 'ticket-orders', component: () => import('../views/admin/TicketOrders.vue') },
+      { path: 'hotel-orders', component: () => import('../views/admin/HotelOrders.vue') },
+      { path: 'plans', component: () => import('../views/admin/Plans.vue') },
+      { path: 'profile', component: () => import('../views/admin/AdminProfile.vue') }
+    ]
+  },
+  { path: '/:pathMatch(.*)*', redirect: '/front/home' }
+]
+
+const router = createRouter({
+  history: createWebHistory(),
+  routes
+})
+
+router.beforeEach((to, from, next) => {
+  const store = useUserStore()
+  if (to.meta?.requireAuth && !store.isLogin) {
+    if (to.path.startsWith('/admin')) return next('/admin/login')
+    return next('/login?redirect=' + encodeURIComponent(to.fullPath))
+  }
+  if (to.meta?.requireAdmin && !store.isAdmin) {
+    return next('/admin/login')
+  }
+  next()
+})
+
+export default router
