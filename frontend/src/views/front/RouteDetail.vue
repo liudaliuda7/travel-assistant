@@ -7,6 +7,7 @@
         <el-tag>{{ item.city }}</el-tag>
         <el-tag type="success">{{ item.days }}日游</el-tag>
         <el-tag type="info">⭐ {{ item.rating }}</el-tag>
+        <el-tag v-if="item.source === 'AI' || item.aiGenerated === 1" type="warning">🤖 AI生成</el-tag>
       </div>
       <div style="color:#666;margin:8px 0"><b>简介：</b>{{ item.description }}</div>
       <div style="color:#666;margin:8px 0;white-space:pre-wrap"><b>行程：</b>{{ item.detail }}</div>

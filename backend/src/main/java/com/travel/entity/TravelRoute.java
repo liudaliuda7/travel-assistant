@@ -21,6 +21,9 @@ public class TravelRoute {
     private BigDecimal rating;
     private Integer viewCount;
     private Integer status;
+    private String source;
+    private Integer aiGenerated;
+    private Integer auditStatus;
     private LocalDateTime createTime;
     @TableLogic
     private Integer deleted;

@@ -178,9 +178,11 @@ public class AdminController {
     @GetMapping("/route/list")
     public Result<Page<TravelRoute>> routeList(@RequestParam(defaultValue = "1") long page,
                                                @RequestParam(defaultValue = "10") long size,
-                                               @RequestParam(required = false) String keyword) {
+                                               @RequestParam(required = false) String keyword,
+                                               @RequestParam(required = false) String source) {
         QueryWrapper<TravelRoute> w = new QueryWrapper<>();
         if (keyword != null && !keyword.isEmpty()) w.like("title", keyword);
+        if (source != null && !source.isEmpty()) w.eq("source", source);
         w.orderByDesc("create_time");
         return Result.success(travelRouteMapper.selectPage(new Page<>(page, size), w));
     }
@@ -191,6 +193,15 @@ public class AdminController {
         if (body.getId() == null) travelRouteMapper.insert(body);
         else travelRouteMapper.updateById(body);
         return Result.success(body);
+    }
+
+    @PostMapping("/route/audit/{id}")
+    public Result<Void> routeAudit(@PathVariable Long id, @RequestParam Integer auditStatus) {
+        TravelRoute r = travelRouteMapper.selectById(id);
+        if (r == null) throw new BusinessException("路线不存在");
+        r.setAuditStatus(auditStatus);
+        travelRouteMapper.updateById(r);
+        return Result.success();
     }
 
     @DeleteMapping("/route/{id}")

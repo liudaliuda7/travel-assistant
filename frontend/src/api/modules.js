@@ -63,7 +63,10 @@ export const admin = {
   scenicType: adminCrud('scenic-type'),
   scenic: adminCrud('scenic'),
   hotel: adminCrud('hotel'),
-  route: adminCrud('route'),
+  route: {
+    ...adminCrud('route'),
+    audit: (id, auditStatus) => http.post('/admin/route/audit/' + id + '?auditStatus=' + auditStatus)
+  },
   foodType: adminCrud('food-type'),
   food: adminCrud('food'),
   news: adminCrud('news'),

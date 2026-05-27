@@ -73,6 +73,9 @@ CREATE TABLE travel_route (
   rating DECIMAL(3,1) DEFAULT 4.5,
   view_count INT DEFAULT 0,
   status INT DEFAULT 1,
+  source VARCHAR(16) DEFAULT 'MANUAL',
+  ai_generated INT DEFAULT 0,
+  audit_status INT DEFAULT 0,
   create_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   deleted INT NOT NULL DEFAULT 0
 );
