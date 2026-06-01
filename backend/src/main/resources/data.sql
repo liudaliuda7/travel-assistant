@@ -69,8 +69,8 @@ INSERT INTO ticket_order (order_no, user_id, scenic_id, scenic_name, visit_date,
 INSERT INTO hotel_order (order_no, user_id, hotel_id, hotel_name, check_in, check_out, nights, unit_price, total_price, contact_name, contact_phone, status) VALUES
 ('H20250420001', 2, 1, '北京王府井希尔顿酒店', '2025-05-01', '2025-05-03', 2, 980.00, 1960.00, '游客小白', '13800000002', 'PAID');
 
-INSERT INTO route_plan (user_id, title, city, start_date, end_date, budget, detail, status) VALUES
-(2, '我的五一北京之旅', '北京', '2025-05-01', '2025-05-05', 3000.00, 'D1 故宫 / D2 长城 / D3 颐和园 / D4 天坛 / D5 王府井购物', 'CONFIRMED');
+INSERT INTO route_plan (user_id, title, city, start_date, end_date, budget, detail, status, source, audit_status) VALUES
+(2, '我的五一北京之旅', '北京', '2025-05-01', '2025-05-05', 3000.00, 'D1 故宫 / D2 长城 / D3 颐和园 / D4 天坛 / D5 王府井购物', 'CONFIRMED', 'MANUAL', 1);
 
 INSERT INTO favorite (user_id, target_type, target_id, target_name, target_cover) VALUES
 (2, 'SCENIC', 1, '故宫博物院', 'https://picsum.photos/seed/gugong/600/400'),

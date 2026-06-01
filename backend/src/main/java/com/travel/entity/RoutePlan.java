@@ -21,6 +21,8 @@ public class RoutePlan {
     private BigDecimal budget;
     private String detail;
     private String status;
+    private String source;
+    private Integer auditStatus;
     private LocalDateTime createTime;
     @TableLogic
     private Integer deleted;

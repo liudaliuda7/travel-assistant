@@ -1,0 +1,204 @@
+<template>
+  <div class="page-container">
+    <div class="section-title">智能行程规划</div>
+
+    <!-- Input Form -->
+    <el-card style="margin-bottom:24px">
+      <div class="plan-form-row">
+        <div class="plan-form-item">
+          <label>目的地</label>
+          <el-input v-model="form.city" placeholder="如：北京、杭州、三亚" />
+        </div>
+        <div class="plan-form-item">
+          <label>天数</label>
+          <el-input-number v-model="form.days" :min="1" :max="15" controls-position="right" />
+        </div>
+        <div class="plan-form-item">
+          <label>预算 (元)</label>
+          <el-input-number v-model="form.budget" :min="100" :step="500" controls-position="right" />
+        </div>
+        <el-button type="primary" size="large" :loading="loading" @click="generate" style="align-self:flex-end">
+          生成行程
+        </el-button>
+      </div>
+    </el-card>
+
+    <!-- Result -->
+    <div v-if="result">
+      <el-card style="margin-bottom:16px">
+        <div class="result-header">
+          <div>
+            <span style="font-size:20px;font-weight:700">{{ result.city }} {{ result.days }}日行程规划</span>
+            <el-tag style="margin-left:12px" type="success">AI 生成</el-tag>
+            <el-tag v-if="result.overBudget" style="margin-left:8px" type="danger">超出预算</el-tag>
+          </div>
+          <div class="result-stats">
+            <span>预算 ¥{{ result.budget }}</span>
+            <span :style="result.overBudget ? 'color:#f56c6c;font-weight:700' : ''">预估花费 ¥{{ result.totalCost }}</span>
+            <span>景点 {{ result.scenicCount }} 个</span>
+            <span>酒店 {{ result.hotelCount }} 家</span>
+            <span>美食 {{ result.foodCount }} 种</span>
+          </div>
+          <div v-if="result.warnings && result.warnings.length" style="margin-top:8px">
+            <el-alert v-for="(w, i) in result.warnings" :key="i" :title="w" type="warning" show-icon :closable="false" style="margin-bottom:6px" />
+          </div>
+        </div>
+      </el-card>
+
+      <!-- Day cards -->
+      <el-card v-for="day in result.schedule" :key="day.day" style="margin-bottom:16px">
+        <template #header>
+          <span style="font-size:16px;font-weight:700">第 {{ day.day }} 天</span>
+        </template>
+
+        <!-- Morning -->
+        <div v-if="day.morning" class="period-block">
+          <div class="period-label morning">上午</div>
+          <div class="period-content">
+            <img v-if="day.morning.cover" :src="day.morning.cover" class="period-cover" />
+            <div class="period-info">
+              <div class="period-name">{{ day.morning.name }}</div>
+              <div class="period-desc">{{ day.morning.description }}</div>
+              <div class="period-meta">
+                <el-tag size="small">{{ day.morning.type === 'scenic' ? '景点' : '美食' }}</el-tag>
+                <span v-if="day.morning.price">¥{{ day.morning.price }}</span>
+                <span v-if="day.morning.rating">评分 {{ day.morning.rating }}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Afternoon -->
+        <div v-if="day.afternoon" class="period-block">
+          <div class="period-label afternoon">下午</div>
+          <div class="period-content">
+            <img v-if="day.afternoon.cover" :src="day.afternoon.cover" class="period-cover" />
+            <div class="period-info">
+              <div class="period-name">{{ day.afternoon.name }}</div>
+              <div class="period-desc">{{ day.afternoon.description }}</div>
+              <div class="period-meta">
+                <el-tag size="small">{{ day.afternoon.type === 'scenic' ? '景点' : '美食' }}</el-tag>
+                <span v-if="day.afternoon.price">¥{{ day.afternoon.price }}</span>
+                <span v-if="day.afternoon.rating">评分 {{ day.afternoon.rating }}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Evening -->
+        <div v-if="day.evening" class="period-block">
+          <div class="period-label evening">晚上</div>
+          <div class="period-content evening-content">
+            <div v-if="day.evening.foodName" class="evening-item">
+              <img v-if="day.evening.foodCover" :src="day.evening.foodCover" class="period-cover-sm" />
+              <div>
+                <div class="period-name">{{ day.evening.foodName }}</div>
+                <div class="period-meta"><el-tag size="small" type="warning">美食</el-tag><span v-if="day.evening.foodPrice">¥{{ day.evening.foodPrice }}</span></div>
+              </div>
+            </div>
+            <div v-if="day.evening.hotelName" class="evening-item">
+              <img v-if="day.evening.hotelCover" :src="day.evening.hotelCover" class="period-cover-sm" />
+              <div>
+                <div class="period-name">{{ day.evening.hotelName }}</div>
+                <div class="period-meta"><el-tag size="small" type="info">住宿</el-tag><span>{{ day.evening.hotelStar }}星</span><span v-if="day.evening.hotelPrice">¥{{ day.evening.hotelPrice }}/晚</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </el-card>
+
+      <!-- Save button -->
+      <div style="text-align:center;padding:24px 0">
+        <el-button type="success" size="large" @click="savePlan" :loading="saving">
+          保存为「我的路线规划」
+        </el-button>
+      </div>
+    </div>
+
+    <!-- Empty state -->
+    <el-empty v-if="!result && !loading" description="输入目的地、天数和预算，AI 将为你智能生成旅行路线" />
+  </div>
+</template>
+
+<script setup>
+import { ref, reactive, onMounted } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { ElMessage } from 'element-plus'
+import { ai, user } from '../../api/modules'
+
+const route = useRoute()
+const router = useRouter()
+const loading = ref(false)
+const saving = ref(false)
+const result = ref(null)
+const form = reactive({
+  city: '',
+  days: 3,
+  budget: 3000
+})
+
+onMounted(() => {
+  if (route.query.city) form.city = route.query.city
+  if (route.query.days) form.days = parseInt(route.query.days)
+  if (route.query.budget) form.budget = parseInt(route.query.budget)
+  if (form.city) generate()
+})
+
+async function generate() {
+  if (!form.city) return ElMessage.warning('请输入目的地')
+  loading.value = true
+  result.value = null
+  try {
+    const res = await ai.generatePlan({ city: form.city, days: form.days, budget: form.budget })
+    result.value = res.data
+  } catch (e) {
+    // error already shown by interceptor
+  } finally {
+    loading.value = false
+  }
+}
+
+async function savePlan() {
+  saving.value = true
+  try {
+    const detail = JSON.stringify(result.value.schedule)
+    await user.savePlan({
+      title: `AI规划·${result.value.city}${result.value.days}日游`,
+      city: result.value.city,
+      budget: result.value.budget,
+      detail: detail,
+      status: 'CONFIRMED',
+      source: 'AI'
+    })
+    ElMessage.success('已保存到「我的路线规划」')
+    router.push('/front/me/plans')
+  } catch (e) {
+    ElMessage.error('保存失败，请先登录')
+  } finally {
+    saving.value = false
+  }
+}
+</script>
+
+<style scoped>
+.plan-form-row { display: flex; align-items: flex-end; gap: 16px; flex-wrap: wrap; }
+.plan-form-item { display: flex; flex-direction: column; gap: 6px; }
+.plan-form-item label { font-size: 13px; color: #666; font-weight: 600; }
+.result-header { display: flex; flex-direction: column; gap: 10px; }
+.result-stats { display: flex; gap: 20px; color: #666; font-size: 14px; flex-wrap: wrap; }
+.period-block { padding: 16px 0; border-bottom: 1px dashed #eee; }
+.period-block:last-child { border-bottom: none; }
+.period-label { display: inline-block; padding: 2px 12px; border-radius: 12px; font-size: 13px; font-weight: 600; color: #fff; margin-bottom: 10px; }
+.period-label.morning { background: #67c23a; }
+.period-label.afternoon { background: #e6a23c; }
+.period-label.evening { background: #409eff; }
+.period-content { display: flex; gap: 16px; align-items: flex-start; }
+.period-cover { width: 120px; height: 80px; object-fit: cover; border-radius: 6px; flex-shrink: 0; }
+.period-cover-sm { width: 80px; height: 56px; object-fit: cover; border-radius: 4px; flex-shrink: 0; }
+.period-info { flex: 1; }
+.period-name { font-size: 15px; font-weight: 700; margin-bottom: 4px; }
+.period-desc { font-size: 13px; color: #666; margin-bottom: 6px; }
+.period-meta { display: flex; align-items: center; gap: 10px; font-size: 13px; color: #999; }
+.evening-content { flex-direction: column; gap: 12px; }
+.evening-item { display: flex; gap: 12px; align-items: center; }
+</style>

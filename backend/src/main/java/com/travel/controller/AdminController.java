@@ -402,9 +402,13 @@ public class AdminController {
     @GetMapping("/plan/list")
     public Result<Page<RoutePlan>> planList(@RequestParam(defaultValue = "1") long page,
                                             @RequestParam(defaultValue = "10") long size,
-                                            @RequestParam(required = false) String keyword) {
+                                            @RequestParam(required = false) String keyword,
+                                            @RequestParam(required = false) String source,
+                                            @RequestParam(required = false) Integer auditStatus) {
         QueryWrapper<RoutePlan> w = new QueryWrapper<>();
         if (keyword != null && !keyword.isEmpty()) w.like("title", keyword);
+        if (source != null && !source.isEmpty()) w.eq("source", source);
+        if (auditStatus != null) w.eq("audit_status", auditStatus);
         w.orderByDesc("create_time");
         Page<RoutePlan> p = routePlanMapper.selectPage(new Page<>(page, size), w);
         for (RoutePlan r : p.getRecords()) {
@@ -418,7 +422,18 @@ public class AdminController {
 
     @DeleteMapping("/plan/{id}")
     public Result<Void> planDelete(@PathVariable Long id) {
+        RoutePlan p = routePlanMapper.selectById(id);
+        if (p == null) throw new BusinessException("规划不存在");
         routePlanMapper.deleteById(id);
+        return Result.success();
+    }
+
+    @PostMapping("/plan/audit/{id}")
+    public Result<Void> planAudit(@PathVariable Long id, @RequestParam Integer auditStatus) {
+        RoutePlan p = routePlanMapper.selectById(id);
+        if (p == null) throw new BusinessException("规划不存在");
+        p.setAuditStatus(auditStatus);
+        routePlanMapper.updateById(p);
         return Result.success();
     }
 }

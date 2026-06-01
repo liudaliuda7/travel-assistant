@@ -243,6 +243,8 @@ public class UserController {
         p.setBudget(body.getBudget());
         p.setDetail(body.getDetail());
         p.setStatus(body.getStatus() == null ? "DRAFT" : body.getStatus());
+        p.setSource(body.getSource() == null ? "MANUAL" : body.getSource());
+        p.setAuditStatus("AI".equals(p.getSource()) ? 0 : 1);
         routePlanMapper.insert(p);
         return Result.success(p);
     }

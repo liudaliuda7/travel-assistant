@@ -10,6 +10,27 @@
       </el-input>
     </div>
     <div class="page-container">
+
+      <!-- 智能行程规划入口 -->
+      <div class="section-title">智能行程规划</div>
+      <el-card class="ai-plan-card">
+        <div class="ai-plan-entry">
+          <div class="ai-plan-left">
+            <div class="ai-plan-icon">🤖</div>
+            <div>
+              <div style="font-size:18px;font-weight:700;color:#333">AI 一键生成旅行路线</div>
+              <div style="color:#666;margin-top:6px">输入目的地、天数、预算，AI 根据真实数据为你智能规划每日行程</div>
+            </div>
+          </div>
+          <div class="ai-plan-form">
+            <el-input v-model="planForm.city" placeholder="目的地城市" style="width:130px" />
+            <el-input-number v-model="planForm.days" :min="1" :max="15" placeholder="天数" style="width:120px" controls-position="right" />
+            <el-input-number v-model="planForm.budget" :min="100" :step="500" placeholder="预算" style="width:150px" controls-position="right" />
+            <el-button type="primary" size="large" @click="goPlan">开始规划</el-button>
+          </div>
+        </div>
+      </el-card>
+
       <div class="section-title">热门景点</div>
       <div class="card-grid">
         <div class="card" v-for="s in data.hotScenics" :key="s.id" @click="$router.push('/front/scenic/'+s.id)">
@@ -69,13 +90,14 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, reactive, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { pub } from '../../api/modules'
 
 const router = useRouter()
 const data = ref({ hotScenics: [], hotHotels: [], hotRoutes: [], recentShares: [], recentNews: [] })
 const kw = ref('')
+const planForm = reactive({ city: '', days: 3, budget: 3000 })
 
 onMounted(async () => {
   const res = await pub.home()
@@ -86,4 +108,17 @@ function search() {
   if (!kw.value) return
   router.push({ path: '/front/scenic', query: { keyword: kw.value } })
 }
+
+function goPlan() {
+  if (!planForm.city) return
+  router.push({ path: '/front/ai-plan', query: { city: planForm.city, days: planForm.days, budget: planForm.budget } })
+}
 </script>
+
+<style scoped>
+.ai-plan-card { margin-bottom: 24px; }
+.ai-plan-entry { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px; }
+.ai-plan-left { display: flex; align-items: center; gap: 16px; }
+.ai-plan-icon { font-size: 42px; }
+.ai-plan-form { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+</style>
