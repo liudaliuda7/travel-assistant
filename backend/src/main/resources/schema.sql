@@ -184,6 +184,30 @@ CREATE TABLE route_plan (
   deleted INT NOT NULL DEFAULT 0
 );
 
+DROP TABLE IF EXISTS note_like;
+CREATE TABLE note_like (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  note_id BIGINT NOT NULL,
+  user_id BIGINT NOT NULL,
+  create_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+DROP TABLE IF EXISTS travel_note;
+CREATE TABLE travel_note (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  user_id BIGINT,
+  title VARCHAR(255) NOT NULL,
+  cover VARCHAR(255),
+  city VARCHAR(64),
+  content CLOB,
+  like_count INT DEFAULT 0,
+  view_count INT DEFAULT 0,
+  status INT DEFAULT 1,
+  audit_status INT DEFAULT 0,
+  create_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  deleted INT NOT NULL DEFAULT 0
+);
+
 DROP TABLE IF EXISTS favorite;
 CREATE TABLE favorite (
   id BIGINT AUTO_INCREMENT PRIMARY KEY,

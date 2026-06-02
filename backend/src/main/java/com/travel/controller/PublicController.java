@@ -25,6 +25,7 @@ public class PublicController {
     @Autowired private NewsMapper newsMapper;
     @Autowired private TravelShareMapper travelShareMapper;
     @Autowired private SysUserMapper userMapper;
+    @Autowired private TravelNoteMapper travelNoteMapper;
 
     // Scenic
     @GetMapping("/scenic/types")
@@ -211,6 +212,52 @@ public class PublicController {
         }
     }
 
+    // Note (only audited)
+    @GetMapping("/note/list")
+    public Result<Page<TravelNote>> noteList(@RequestParam(defaultValue = "1") long page,
+                                              @RequestParam(defaultValue = "10") long size,
+                                              @RequestParam(required = false) String keyword,
+                                              @RequestParam(required = false) String city) {
+        QueryWrapper<TravelNote> w = new QueryWrapper<>();
+        w.eq("status", 1).eq("audit_status", 1);
+        if (keyword != null && !keyword.isEmpty()) w.like("title", keyword);
+        if (city != null && !city.isEmpty()) w.eq("city", city);
+        w.orderByDesc("create_time");
+        Page<TravelNote> p = travelNoteMapper.selectPage(new Page<>(page, size), w);
+        attachNoteUser(p.getRecords());
+        return Result.success(p);
+    }
+
+    @GetMapping("/note/{id}")
+    public Result<TravelNote> noteDetail(@PathVariable Long id) {
+        TravelNote n = travelNoteMapper.selectById(id);
+        if (n != null) {
+            n.setViewCount((n.getViewCount() == null ? 0 : n.getViewCount()) + 1);
+            travelNoteMapper.updateById(n);
+            if (n.getUserId() != null) {
+                SysUser u = userMapper.selectById(n.getUserId());
+                if (u != null) {
+                    n.setUsername(u.getUsername());
+                    n.setNickname(u.getNickname());
+                }
+            }
+        }
+        return Result.success(n);
+    }
+
+    private void attachNoteUser(List<TravelNote> list) {
+        if (list == null || list.isEmpty()) return;
+        for (TravelNote n : list) {
+            if (n.getUserId() != null) {
+                SysUser u = userMapper.selectById(n.getUserId());
+                if (u != null) {
+                    n.setUsername(u.getUsername());
+                    n.setNickname(u.getNickname());
+                }
+            }
+        }
+    }
+
     // Home aggregation
     @GetMapping("/home")
     public Result<Map<String, Object>> home() {
@@ -225,6 +272,8 @@ public class PublicController {
                 new QueryWrapper<News>().eq("status", 1).orderByDesc("create_time").last("limit 4")));
         data.put("recentShares", travelShareMapper.selectList(
                 new QueryWrapper<TravelShare>().eq("status", 1).eq("audit_status", 1).orderByDesc("create_time").last("limit 4")));
+        data.put("hotNotes", travelNoteMapper.selectList(
+                new QueryWrapper<TravelNote>().eq("status", 1).eq("audit_status", 1).orderByDesc("view_count").last("limit 4")));
         return Result.success(data);
     }
 }

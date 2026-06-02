@@ -10,6 +10,7 @@
             <el-menu-item index="/front/me/tickets">门票预订</el-menu-item>
             <el-menu-item index="/front/me/hotels">酒店预订</el-menu-item>
             <el-menu-item index="/front/me/shares">旅游分享</el-menu-item>
+            <el-menu-item index="/front/me/notes">游记攻略</el-menu-item>
             <el-menu-item index="/front/me/plans">路线规划</el-menu-item>
             <el-menu-item index="/front/me/favorites">我的收藏</el-menu-item>
           </el-menu>

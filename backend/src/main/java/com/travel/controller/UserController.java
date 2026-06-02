@@ -30,6 +30,8 @@ public class UserController {
     @Autowired private TravelRouteMapper travelRouteMapper;
     @Autowired private TravelShareMapper travelShareMapper;
     @Autowired private RoutePlanMapper routePlanMapper;
+    @Autowired private TravelNoteMapper travelNoteMapper;
+    @Autowired private NoteLikeMapper noteLikeMapper;
 
     // ---------- Ticket order ----------
     @PostMapping("/ticket/book")
@@ -272,6 +274,59 @@ public class UserController {
             s.setLikeCount((s.getLikeCount() == null ? 0 : s.getLikeCount()) + 1);
             travelShareMapper.updateById(s);
         }
+        return Result.success();
+    }
+
+    // ---------- Travel note (publish) ----------
+    @PostMapping("/note/publish")
+    public Result<TravelNote> publishNote(@RequestBody TravelNote body) {
+        SysUser me = CurrentUserHolder.require();
+        if (body.getTitle() == null || body.getTitle().isEmpty()) throw new BusinessException("标题必填");
+        TravelNote n = new TravelNote();
+        n.setUserId(me.getId());
+        n.setTitle(body.getTitle());
+        n.setCity(body.getCity());
+        n.setCover(body.getCover() == null || body.getCover().isEmpty()
+                ? "https://picsum.photos/seed/note" + System.currentTimeMillis() + "/600/400" : body.getCover());
+        n.setContent(body.getContent());
+        n.setLikeCount(0);
+        n.setViewCount(0);
+        n.setStatus(1);
+        n.setAuditStatus(0);
+        travelNoteMapper.insert(n);
+        return Result.success(n);
+    }
+
+    @GetMapping("/note/list")
+    public Result<List<TravelNote>> myNotes() {
+        SysUser me = CurrentUserHolder.require();
+        return Result.success(travelNoteMapper.selectList(
+                new QueryWrapper<TravelNote>().eq("user_id", me.getId()).orderByDesc("create_time")));
+    }
+
+    @DeleteMapping("/note/{id}")
+    public Result<Void> deleteNote(@PathVariable Long id) {
+        SysUser me = CurrentUserHolder.require();
+        TravelNote n = travelNoteMapper.selectById(id);
+        if (n == null || !n.getUserId().equals(me.getId())) throw new BusinessException("无权操作");
+        travelNoteMapper.deleteById(id);
+        return Result.success();
+    }
+
+    @PostMapping("/note/like/{id}")
+    public Result<Void> likeNote(@PathVariable Long id) {
+        SysUser me = CurrentUserHolder.require();
+        TravelNote n = travelNoteMapper.selectById(id);
+        if (n == null) throw new BusinessException("游记不存在");
+        Long count = noteLikeMapper.selectCount(
+                new QueryWrapper<NoteLike>().eq("note_id", id).eq("user_id", me.getId()));
+        if (count > 0) throw new BusinessException("您已点赞过该游记");
+        NoteLike like = new NoteLike();
+        like.setNoteId(id);
+        like.setUserId(me.getId());
+        noteLikeMapper.insert(like);
+        n.setLikeCount((n.getLikeCount() == null ? 0 : n.getLikeCount()) + 1);
+        travelNoteMapper.updateById(n);
         return Result.success();
     }
 }

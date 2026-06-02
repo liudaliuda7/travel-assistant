@@ -78,6 +78,17 @@
         </div>
       </div>
 
+      <div class="section-title">精选游记</div>
+      <div class="card-grid">
+        <div class="card" v-for="n in data.hotNotes" :key="n.id" @click="$router.push('/front/note/'+n.id)">
+          <img class="card-cover" :src="n.cover" @error="e => e.target.src='https://placehold.co/600x400?text=游记'" />
+          <div class="card-body">
+            <div class="card-title">{{ n.title }}</div>
+            <div class="card-meta">{{ n.city }} · 👍 {{ n.likeCount }} · 👁 {{ n.viewCount }}</div>
+          </div>
+        </div>
+      </div>
+
       <div class="section-title">新闻资讯</div>
       <el-card>
         <div v-for="n in data.recentNews" :key="n.id" style="padding:8px 0;border-bottom:1px dashed #eee;cursor:pointer" @click="$router.push('/front/news/'+n.id)">
@@ -95,7 +106,7 @@ import { useRouter } from 'vue-router'
 import { pub } from '../../api/modules'
 
 const router = useRouter()
-const data = ref({ hotScenics: [], hotHotels: [], hotRoutes: [], recentShares: [], recentNews: [] })
+const data = ref({ hotScenics: [], hotHotels: [], hotRoutes: [], recentShares: [], hotNotes: [], recentNews: [] })
 const kw = ref('')
 const planForm = reactive({ city: '', days: 3, budget: 3000 })
 

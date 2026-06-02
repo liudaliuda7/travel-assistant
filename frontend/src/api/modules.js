@@ -23,7 +23,9 @@ export const pub = {
   newsList: (params) => http.get('/public/news/list', { params }),
   newsDetail: (id) => http.get('/public/news/' + id),
   shareList: (params) => http.get('/public/share/list', { params }),
-  shareDetail: (id) => http.get('/public/share/' + id)
+  shareDetail: (id) => http.get('/public/share/' + id),
+  noteList: (params) => http.get('/public/note/list', { params }),
+  noteDetail: (id) => http.get('/public/note/' + id)
 }
 
 export const user = {
@@ -42,7 +44,11 @@ export const user = {
   likeShare: (id) => http.post('/user/share/like/' + id),
   savePlan: (data) => http.post('/user/plan/save', data),
   myPlans: () => http.get('/user/plan/list'),
-  deletePlan: (id) => http.delete('/user/plan/' + id)
+  deletePlan: (id) => http.delete('/user/plan/' + id),
+  publishNote: (data) => http.post('/user/note/publish', data),
+  myNotes: () => http.get('/user/note/list'),
+  deleteNote: (id) => http.delete('/user/note/' + id),
+  likeNote: (id) => http.post('/user/note/like/' + id)
 }
 
 export const ai = {
@@ -84,5 +90,10 @@ export const admin = {
     list: (params) => http.get('/admin/plan/list', { params }),
     remove: (id) => http.delete(`/admin/plan/${id}`),
     audit: (id, auditStatus) => http.post('/admin/plan/audit/' + id + '?auditStatus=' + auditStatus)
+  },
+  note: {
+    list: (params) => http.get('/admin/note/list', { params }),
+    audit: (id, auditStatus) => http.post('/admin/note/audit/' + id + '?auditStatus=' + auditStatus),
+    remove: (id) => http.delete(`/admin/note/${id}`)
   }
 }

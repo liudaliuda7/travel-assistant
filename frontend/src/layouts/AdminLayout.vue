@@ -24,6 +24,7 @@
           <template #title>路线与分享</template>
           <el-menu-item index="/admin/routes">旅游路线</el-menu-item>
           <el-menu-item index="/admin/shares">旅游分享</el-menu-item>
+          <el-menu-item index="/admin/notes">游记管理</el-menu-item>
           <el-menu-item index="/admin/plans">路线规划</el-menu-item>
         </el-sub-menu>
         <el-sub-menu index="g-food">

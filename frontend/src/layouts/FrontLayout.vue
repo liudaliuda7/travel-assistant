@@ -9,6 +9,7 @@
           <router-link to="/front/hotel" :class="{active: $route.path.startsWith('/front/hotel')}">酒店</router-link>
           <router-link to="/front/route" :class="{active: $route.path.startsWith('/front/route')}">旅游路线</router-link>
           <router-link to="/front/share" :class="{active: $route.path.startsWith('/front/share')}">地方分享</router-link>
+          <router-link to="/front/note" :class="{active: $route.path.startsWith('/front/note')}">游记攻略</router-link>
           <router-link to="/front/food" :class="{active: $route.path.startsWith('/front/food')}">美食</router-link>
           <router-link to="/front/news" :class="{active: $route.path.startsWith('/front/news')}">新闻资讯</router-link>
           <router-link to="/front/ai" :class="{active: $route.path === '/front/ai'}">AI助手</router-link>

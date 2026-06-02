@@ -72,6 +72,12 @@ INSERT INTO hotel_order (order_no, user_id, hotel_id, hotel_name, check_in, chec
 INSERT INTO route_plan (user_id, title, city, start_date, end_date, budget, detail, status, source, audit_status) VALUES
 (2, '我的五一北京之旅', '北京', '2025-05-01', '2025-05-05', 3000.00, 'D1 故宫 / D2 长城 / D3 颐和园 / D4 天坛 / D5 王府井购物', 'CONFIRMED', 'MANUAL', 1);
 
+INSERT INTO travel_note (user_id, title, cover, city, content, like_count, view_count, audit_status) VALUES
+(2, '杭州三日深度攻略：西湖+灵隐+龙井茶园', 'https://picsum.photos/seed/note1/600/400', '杭州', '第一天：西湖环线骑行，从断桥出发沿白堤、苏堤一路游览，午餐在楼外楼品尝正宗西湖醋鱼。下午三潭印月、花港观鱼。\n\n第二天：灵隐寺+飞来峰，建议早上7点到避开人流。下午去龙井村喝茶，体验手工炒茶。\n\n第三天：西溪湿地半日游，下午河坊街+南宋御街购买伴手礼。\n\n花费参考：住宿约400/晚，餐饮约150/天，门票合计约200元。', 88, 560, 1),
+(3, '张家界自由行必读：三天两晚全攻略', 'https://picsum.photos/seed/note2/600/400', '张家界', '张家界国家森林公园两日线路：D1 金鞭溪→袁家界→天子山；D2 十里画廊→黄石寨。天门山单独半天足够。\n\n交通：建议张家界荷花机场落地，打车到武陵源入口约50分钟。\n\n住宿：推荐住武陵源镇，离景区入口步行10分钟，价格200-400/晚。\n\n必带：防滑鞋、雨衣、充电宝。山上信号一般。', 120, 780, 1),
+(2, '三亚亲子游攻略：带娃也能玩得尽兴', 'https://picsum.photos/seed/note3/600/400', '三亚', '亚龙湾海滩是遛娃首选，沙细浪小。蜈支洲岛适合大一点的孩子，有浮潜和水上项目。南山寺半天即可，108米海上观音很壮观。\n\n酒店推荐亚龙湾万豪或红树林，都有儿童乐园和泳池。\n\n餐饮：第一市场海鲜加工是必体验项目，人均80-120元吃到撑。\n\n注意事项：防晒霜SPF50+必备，椰子水随处可买约10元/个。', 67, 430, 1),
+(3, '云南大理丽江7日环线', 'https://picsum.photos/seed/note4/600/400', '大理', '昆明出发，大理古城→洱海环线→丽江古城→玉龙雪山→香格里拉完整攻略，含每日行程和花费明细...', 45, 310, 0);
+
 INSERT INTO favorite (user_id, target_type, target_id, target_name, target_cover) VALUES
 (2, 'SCENIC', 1, '故宫博物院', 'https://picsum.photos/seed/gugong/600/400'),
 (2, 'HOTEL', 1, '北京王府井希尔顿酒店', 'https://picsum.photos/seed/htl1/600/400'),

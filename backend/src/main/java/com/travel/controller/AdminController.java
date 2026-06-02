@@ -29,6 +29,7 @@ public class AdminController {
     @Autowired private TicketOrderMapper ticketOrderMapper;
     @Autowired private HotelOrderMapper hotelOrderMapper;
     @Autowired private RoutePlanMapper routePlanMapper;
+    @Autowired private TravelNoteMapper travelNoteMapper;
 
     // ---- Dashboard ----
     @GetMapping("/dashboard")
@@ -43,6 +44,7 @@ public class AdminController {
         m.put("hotelOrderCount", hotelOrderMapper.selectCount(null));
         m.put("shareCount", travelShareMapper.selectCount(null));
         m.put("planCount", routePlanMapper.selectCount(null));
+        m.put("noteCount", travelNoteMapper.selectCount(null));
         return Result.success(m);
     }
 
@@ -434,6 +436,46 @@ public class AdminController {
         if (p == null) throw new BusinessException("规划不存在");
         p.setAuditStatus(auditStatus);
         routePlanMapper.updateById(p);
+        return Result.success();
+    }
+
+    // ---- Travel note ----
+    @GetMapping("/note/list")
+    public Result<Page<TravelNote>> noteList(@RequestParam(defaultValue = "1") long page,
+                                              @RequestParam(defaultValue = "10") long size,
+                                              @RequestParam(required = false) String keyword,
+                                              @RequestParam(required = false) Integer auditStatus) {
+        QueryWrapper<TravelNote> w = new QueryWrapper<>();
+        if (keyword != null && !keyword.isEmpty()) w.like("title", keyword);
+        if (auditStatus != null) w.eq("audit_status", auditStatus);
+        w.orderByDesc("create_time");
+        Page<TravelNote> p = travelNoteMapper.selectPage(new Page<>(page, size), w);
+        for (TravelNote n : p.getRecords()) {
+            if (n.getUserId() != null) {
+                SysUser u = userMapper.selectById(n.getUserId());
+                if (u != null) {
+                    n.setUsername(u.getUsername());
+                    n.setNickname(u.getNickname());
+                }
+            }
+        }
+        return Result.success(p);
+    }
+
+    @PostMapping("/note/audit/{id}")
+    public Result<Void> noteAudit(@PathVariable Long id, @RequestParam Integer auditStatus) {
+        TravelNote n = travelNoteMapper.selectById(id);
+        if (n == null) throw new BusinessException("游记不存在");
+        n.setAuditStatus(auditStatus);
+        travelNoteMapper.updateById(n);
+        return Result.success();
+    }
+
+    @DeleteMapping("/note/{id}")
+    public Result<Void> noteDelete(@PathVariable Long id) {
+        TravelNote n = travelNoteMapper.selectById(id);
+        if (n == null) throw new BusinessException("游记不存在");
+        travelNoteMapper.deleteById(id);
         return Result.success();
     }
 }
