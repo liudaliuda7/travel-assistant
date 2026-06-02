@@ -32,6 +32,7 @@ public class UserController {
     @Autowired private RoutePlanMapper routePlanMapper;
     @Autowired private TravelNoteMapper travelNoteMapper;
     @Autowired private NoteLikeMapper noteLikeMapper;
+    @Autowired private ScenicCommentMapper scenicCommentMapper;
 
     // ---------- Ticket order ----------
     @PostMapping("/ticket/book")
@@ -328,5 +329,33 @@ public class UserController {
         n.setLikeCount((n.getLikeCount() == null ? 0 : n.getLikeCount()) + 1);
         travelNoteMapper.updateById(n);
         return Result.success();
+    }
+
+    // ---------- Scenic comment ----------
+    @PostMapping("/comment/scenic")
+    public Result<ScenicComment> postComment(@RequestBody ScenicComment body) {
+        SysUser me = CurrentUserHolder.require();
+        if (body.getScenicId() == null) throw new BusinessException("景点ID必填");
+        if (body.getRating() == null || body.getRating() < 1 || body.getRating() > 5) {
+            throw new BusinessException("评分需在1-5之间");
+        }
+        if (body.getContent() == null || body.getContent().trim().isEmpty()) {
+            throw new BusinessException("评论内容不能为空");
+        }
+        ScenicSpot s = scenicSpotMapper.selectById(body.getScenicId());
+        if (s == null) throw new BusinessException("景点不存在");
+        Long existing = scenicCommentMapper.selectCount(
+                new QueryWrapper<ScenicComment>().eq("scenic_id", body.getScenicId()).eq("user_id", me.getId()));
+        if (existing > 0) throw new BusinessException("您已评论过该景点，不能重复评论");
+        ScenicComment c = new ScenicComment();
+        c.setUserId(me.getId());
+        c.setScenicId(body.getScenicId());
+        c.setRating(body.getRating());
+        c.setContent(body.getContent().trim());
+        scenicCommentMapper.insert(c);
+        c.setNickname(me.getNickname());
+        c.setUsername(me.getUsername());
+        c.setAvatar(me.getAvatar());
+        return Result.success(c);
     }
 }

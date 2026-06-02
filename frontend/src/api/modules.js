@@ -14,6 +14,8 @@ export const pub = {
   scenicTypes: () => http.get('/public/scenic/types'),
   scenicList: (params) => http.get('/public/scenic/list', { params }),
   scenicDetail: (id) => http.get('/public/scenic/' + id),
+  scenicComments: (id, params) => http.get('/public/scenic/' + id + '/comments', { params }),
+  scenicCommentStats: (id) => http.get('/public/scenic/' + id + '/comment-stats'),
   hotelList: (params) => http.get('/public/hotel/list', { params }),
   hotelDetail: (id) => http.get('/public/hotel/' + id),
   routeList: (params) => http.get('/public/route/list', { params }),
@@ -48,7 +50,8 @@ export const user = {
   publishNote: (data) => http.post('/user/note/publish', data),
   myNotes: () => http.get('/user/note/list'),
   deleteNote: (id) => http.delete('/user/note/' + id),
-  likeNote: (id) => http.post('/user/note/like/' + id)
+  likeNote: (id) => http.post('/user/note/like/' + id),
+  postComment: (data) => http.post('/user/comment/scenic', data)
 }
 
 export const ai = {
@@ -95,5 +98,9 @@ export const admin = {
     list: (params) => http.get('/admin/note/list', { params }),
     audit: (id, auditStatus) => http.post('/admin/note/audit/' + id + '?auditStatus=' + auditStatus),
     remove: (id) => http.delete(`/admin/note/${id}`)
+  },
+  comment: {
+    list: (params) => http.get('/admin/comment/list', { params }),
+    remove: (id) => http.delete(`/admin/comment/${id}`)
   }
 }

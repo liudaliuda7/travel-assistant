@@ -30,6 +30,7 @@ public class AdminController {
     @Autowired private HotelOrderMapper hotelOrderMapper;
     @Autowired private RoutePlanMapper routePlanMapper;
     @Autowired private TravelNoteMapper travelNoteMapper;
+    @Autowired private ScenicCommentMapper scenicCommentMapper;
 
     // ---- Dashboard ----
     @GetMapping("/dashboard")
@@ -476,6 +477,41 @@ public class AdminController {
         TravelNote n = travelNoteMapper.selectById(id);
         if (n == null) throw new BusinessException("游记不存在");
         travelNoteMapper.deleteById(id);
+        return Result.success();
+    }
+
+    // ---- Scenic comment ----
+    @GetMapping("/comment/list")
+    public Result<Page<ScenicComment>> commentList(@RequestParam(defaultValue = "1") long page,
+                                                    @RequestParam(defaultValue = "10") long size,
+                                                    @RequestParam(required = false) Long scenicId,
+                                                    @RequestParam(required = false) String keyword) {
+        QueryWrapper<ScenicComment> w = new QueryWrapper<>();
+        if (scenicId != null) w.eq("scenic_id", scenicId);
+        if (keyword != null && !keyword.isEmpty()) w.like("content", keyword);
+        w.orderByDesc("create_time");
+        Page<ScenicComment> p = scenicCommentMapper.selectPage(new Page<>(page, size), w);
+        for (ScenicComment c : p.getRecords()) {
+            if (c.getUserId() != null) {
+                SysUser u = userMapper.selectById(c.getUserId());
+                if (u != null) {
+                    c.setUsername(u.getUsername());
+                    c.setNickname(u.getNickname());
+                }
+            }
+            if (c.getScenicId() != null) {
+                ScenicSpot s = scenicSpotMapper.selectById(c.getScenicId());
+                if (s != null) c.setScenicName(s.getName());
+            }
+        }
+        return Result.success(p);
+    }
+
+    @DeleteMapping("/comment/{id}")
+    public Result<Void> commentDelete(@PathVariable Long id) {
+        ScenicComment c = scenicCommentMapper.selectById(id);
+        if (c == null) throw new BusinessException("评论不存在");
+        scenicCommentMapper.deleteById(id);
         return Result.success();
     }
 }

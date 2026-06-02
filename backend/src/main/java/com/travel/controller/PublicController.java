@@ -8,6 +8,8 @@ import com.travel.mapper.*;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -26,6 +28,7 @@ public class PublicController {
     @Autowired private TravelShareMapper travelShareMapper;
     @Autowired private SysUserMapper userMapper;
     @Autowired private TravelNoteMapper travelNoteMapper;
+    @Autowired private ScenicCommentMapper scenicCommentMapper;
 
     // Scenic
     @GetMapping("/scenic/types")
@@ -275,5 +278,43 @@ public class PublicController {
         data.put("hotNotes", travelNoteMapper.selectList(
                 new QueryWrapper<TravelNote>().eq("status", 1).eq("audit_status", 1).orderByDesc("view_count").last("limit 4")));
         return Result.success(data);
+    }
+
+    // Comment
+    @GetMapping("/scenic/{id}/comments")
+    public Result<Page<ScenicComment>> scenicComments(@PathVariable Long id,
+                                                      @RequestParam(defaultValue = "1") long page,
+                                                      @RequestParam(defaultValue = "10") long size) {
+        Page<ScenicComment> p = scenicCommentMapper.selectPage(new Page<>(page, size),
+                new QueryWrapper<ScenicComment>().eq("scenic_id", id).orderByDesc("create_time"));
+        for (ScenicComment c : p.getRecords()) {
+            if (c.getUserId() != null) {
+                SysUser u = userMapper.selectById(c.getUserId());
+                if (u != null) {
+                    c.setUsername(u.getUsername());
+                    c.setNickname(u.getNickname());
+                    c.setAvatar(u.getAvatar());
+                }
+            }
+        }
+        return Result.success(p);
+    }
+
+    @GetMapping("/scenic/{id}/comment-stats")
+    public Result<Map<String, Object>> scenicCommentStats(@PathVariable Long id) {
+        Long count = scenicCommentMapper.selectCount(
+                new QueryWrapper<ScenicComment>().eq("scenic_id", id));
+        List<ScenicComment> all = scenicCommentMapper.selectList(
+                new QueryWrapper<ScenicComment>().eq("scenic_id", id).select("rating"));
+        BigDecimal avg = BigDecimal.ZERO;
+        if (!all.isEmpty()) {
+            int sum = 0;
+            for (ScenicComment c : all) sum += c.getRating();
+            avg = BigDecimal.valueOf(sum).divide(BigDecimal.valueOf(all.size()), 1, RoundingMode.HALF_UP);
+        }
+        Map<String, Object> stats = new HashMap<>();
+        stats.put("count", count);
+        stats.put("avgRating", avg);
+        return Result.success(stats);
     }
 }

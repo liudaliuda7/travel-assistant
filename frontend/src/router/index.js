@@ -58,6 +58,7 @@ const routes = [
       { path: 'news', component: () => import('../views/admin/News.vue') },
       { path: 'shares', component: () => import('../views/admin/Shares.vue') },
       { path: 'notes', component: () => import('../views/admin/Notes.vue') },
+      { path: 'comments', component: () => import('../views/admin/Comments.vue') },
       { path: 'ticket-orders', component: () => import('../views/admin/TicketOrders.vue') },
       { path: 'hotel-orders', component: () => import('../views/admin/HotelOrders.vue') },
       { path: 'plans', component: () => import('../views/admin/Plans.vue') },

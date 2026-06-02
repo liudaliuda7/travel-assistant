@@ -82,3 +82,13 @@ INSERT INTO favorite (user_id, target_type, target_id, target_name, target_cover
 (2, 'SCENIC', 1, '故宫博物院', 'https://picsum.photos/seed/gugong/600/400'),
 (2, 'HOTEL', 1, '北京王府井希尔顿酒店', 'https://picsum.photos/seed/htl1/600/400'),
 (2, 'ROUTE', 1, '北京经典5日游', 'https://picsum.photos/seed/r1/600/400');
+
+INSERT INTO scenic_comment (scenic_id, user_id, rating, content) VALUES
+(1, 2, 5, '太壮观了！故宫的建筑群令人叹为观止，强烈推荐大家来参观。'),
+(1, 3, 4, '人很多，建议早点去，珍宝馆特别值得看。'),
+(2, 2, 5, '长城真的很雄伟，爬上去虽然累但是风景绝佳！'),
+(2, 3, 4, '秋天去的，漫山红叶配长城非常美。'),
+(3, 2, 5, '西湖真不愧是天堂，免费的5A景区，太良心了。'),
+(3, 3, 5, '断桥残雪虽然没看到雪，但是湖光山色依然醉人。'),
+(4, 2, 5, '云海日出太震撼了，不枉此行！'),
+(5, 3, 4, '迪士尼乐园很棒，就是排队时间有点长。');

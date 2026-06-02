@@ -24,7 +24,11 @@
         <div class="card-body">
           <div class="card-title">{{ s.name }}</div>
           <div class="card-meta">{{ s.city }} · {{ s.level }} · {{ s.typeName }}</div>
-          <div style="margin-top:6px"><span class="price">¥{{ s.ticketPrice }}</span> 起 · ⭐ {{ s.rating }}</div>
+          <div style="margin-top:6px">
+            <span class="price">¥{{ s.ticketPrice }}</span> 起 ·
+            ⭐ {{ stats[s.id]?.avgRating ?? s.rating }} ·
+            <span style="color:#999">{{ stats[s.id]?.count ?? 0 }}条评论</span>
+          </div>
         </div>
       </div>
     </div>
@@ -43,6 +47,7 @@ const route = useRoute()
 const types = ref([])
 const list = ref([])
 const total = ref(0)
+const stats = ref({})
 const q = reactive({ keyword: '', typeId: null, city: '', page: 1, size: 12 })
 
 async function load(page) {
@@ -50,7 +55,20 @@ async function load(page) {
   const res = await pub.scenicList({ ...q })
   list.value = res.data.records
   total.value = res.data.total
+  loadStats(res.data.records)
 }
+
+async function loadStats(records) {
+  const map = {}
+  await Promise.all(records.map(async (s) => {
+    try {
+      const r = await pub.scenicCommentStats(s.id)
+      map[s.id] = r.data
+    } catch (e) { map[s.id] = { count: 0, avgRating: s.rating } }
+  }))
+  stats.value = map
+}
+
 function reset() {
   q.keyword = ''; q.typeId = null; q.city = ''
   load(1)

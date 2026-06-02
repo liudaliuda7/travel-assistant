@@ -13,6 +13,7 @@
           <template #title>景点管理</template>
           <el-menu-item index="/admin/scenic-types">景点类型</el-menu-item>
           <el-menu-item index="/admin/scenics">景点信息</el-menu-item>
+          <el-menu-item index="/admin/comments">评论管理</el-menu-item>
           <el-menu-item index="/admin/ticket-orders">门票预订</el-menu-item>
         </el-sub-menu>
         <el-sub-menu index="g-hotel">

@@ -218,3 +218,14 @@ CREATE TABLE favorite (
   target_cover VARCHAR(255),
   create_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
+
+DROP TABLE IF EXISTS scenic_comment;
+CREATE TABLE scenic_comment (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  scenic_id BIGINT NOT NULL,
+  user_id BIGINT NOT NULL,
+  rating INT NOT NULL DEFAULT 5,
+  content VARCHAR(1000),
+  create_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  deleted INT NOT NULL DEFAULT 0
+);
