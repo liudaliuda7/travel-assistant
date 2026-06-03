@@ -34,6 +34,8 @@ public class WebConfig implements WebMvcConfigurer {
                         "/public/**",
                         "/ai/**",
                         "/h2/**",
+                        "/ws",
+                        "/ws/**",
                         "/error"
                 );
     }

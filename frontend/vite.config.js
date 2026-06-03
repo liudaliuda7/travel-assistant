@@ -7,6 +7,11 @@ export default defineConfig({
     port: 5174,
     host: true,
     proxy: {
+      '/api/ws': {
+        target: 'http://localhost:8081',
+        changeOrigin: true,
+        ws: true
+      },
       '/api': {
         target: 'http://localhost:8081',
         changeOrigin: true

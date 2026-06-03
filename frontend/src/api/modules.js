@@ -59,6 +59,18 @@ export const ai = {
   generatePlan: (data) => http.post('/ai/generate-plan', data)
 }
 
+export const room = {
+  create: (data) => http.post('/user/room/create', data),
+  join: (data) => http.post('/user/room/join', data),
+  list: () => http.get('/user/room/list'),
+  info: (code) => http.get('/user/room/' + code + '/info'),
+  members: (code) => http.get('/user/room/' + code + '/members'),
+  messages: (code) => http.get('/user/room/' + code + '/messages'),
+  leave: (code) => http.post('/user/room/' + code + '/leave'),
+  close: (code) => http.post('/user/room/' + code + '/close'),
+  kick: (code, userId) => http.post('/user/room/' + code + '/kick/' + userId)
+}
+
 const adminCrud = (base) => ({
   list: (params) => http.get(`/admin/${base}/list`, { params }),
   save: (data) => http.post(`/admin/${base}/save`, data),

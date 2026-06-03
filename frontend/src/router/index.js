@@ -25,6 +25,8 @@ const routes = [
       { path: 'news/:id', component: () => import('../views/front/NewsDetail.vue') },
       { path: 'ai', component: () => import('../views/front/AiChat.vue') },
       { path: 'ai-plan', component: () => import('../views/front/AiPlan.vue') },
+      { path: 'room', component: () => import('../views/front/Room.vue'), meta: { requireAuth: true } },
+      { path: 'room/:code', component: () => import('../views/front/RoomDetail.vue'), meta: { requireAuth: true } },
       {
         path: 'me', component: () => import('../views/front/Me.vue'), meta: { requireAuth: true },
         children: [
