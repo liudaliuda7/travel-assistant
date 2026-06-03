@@ -250,3 +250,20 @@ CREATE TABLE planning_room_member (
   role VARCHAR(16) DEFAULT 'MEMBER',
   join_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
+
+DROP TABLE IF EXISTS whiteboard_item;
+CREATE TABLE whiteboard_item (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  room_id BIGINT NOT NULL,
+  day_index INT NOT NULL,
+  time_slot VARCHAR(16) NOT NULL,
+  item_type VARCHAR(16) NOT NULL,
+  item_id BIGINT NOT NULL,
+  item_name VARCHAR(128),
+  item_cover VARCHAR(255),
+  sort_order INT DEFAULT 0,
+  version INT NOT NULL DEFAULT 1,
+  added_by BIGINT,
+  create_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  update_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);

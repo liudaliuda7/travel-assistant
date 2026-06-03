@@ -1,0 +1,85 @@
+<template>
+  <div class="time-slot" :class="{ 'drag-over': isDragOver }" @dragover.prevent="onDragOver" @dragleave="onDragLeave" @drop="onDrop">
+    <div class="slot-header">{{ slotLabel }}</div>
+    <div class="slot-items">
+      <SlotItem v-for="item in items" :key="item.id" :item="item" @remove="$emit('removeItem', $event)" />
+      <div v-if="items.length === 0" class="slot-empty">拖拽添加</div>
+    </div>
+  </div>
+</template>
+
+<script setup>
+import { ref, computed } from 'vue'
+import SlotItem from './SlotItem.vue'
+
+const props = defineProps({
+  dayIndex: { type: Number, required: true },
+  timeSlot: { type: String, required: true },
+  items: { type: Array, default: () => [] }
+})
+
+const emit = defineEmits(['addItem', 'moveItem', 'removeItem'])
+
+const isDragOver = ref(false)
+
+const slotLabel = computed(() => {
+  const map = { MORNING: '上午', AFTERNOON: '下午', EVENING: '晚上' }
+  return map[props.timeSlot] || props.timeSlot
+})
+
+function onDragOver(e) {
+  e.dataTransfer.dropEffect = 'copy'
+  isDragOver.value = true
+}
+
+function onDragLeave() {
+  isDragOver.value = false
+}
+
+function onDrop(e) {
+  e.preventDefault()
+  isDragOver.value = false
+  try {
+    const data = JSON.parse(e.dataTransfer.getData('application/json'))
+    if (data.source === 'library') {
+      emit('addItem', {
+        dayIndex: props.dayIndex,
+        timeSlot: props.timeSlot,
+        itemType: data.itemType,
+        itemId: data.itemId,
+        itemName: data.itemName,
+        itemCover: data.itemCover,
+        sortOrder: props.items.length
+      })
+    } else if (data.source === 'slot') {
+      emit('moveItem', {
+        whiteboardItemId: data.whiteboardItemId,
+        version: data.version,
+        dayIndex: props.dayIndex,
+        timeSlot: props.timeSlot,
+        sortOrder: props.items.length
+      })
+    }
+  } catch (err) {
+    // ignore invalid drag data
+  }
+}
+</script>
+
+<style scoped>
+.time-slot {
+  min-height: 60px;
+  border: 1px dashed #dcdfe6;
+  border-radius: 6px;
+  padding: 6px;
+  transition: all 0.2s;
+  background: #fafafa;
+}
+.time-slot.drag-over {
+  border-color: #409eff;
+  background: #ecf5ff;
+}
+.slot-header { font-size: 12px; color: #666; font-weight: 500; margin-bottom: 4px; }
+.slot-items { display: flex; flex-direction: column; gap: 4px; }
+.slot-empty { font-size: 12px; color: #c0c4cc; text-align: center; padding: 8px 0; }
+</style>

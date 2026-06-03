@@ -14,42 +14,51 @@
       </div>
     </div>
 
-    <div class="room-body">
-      <div class="chat-area">
-        <div class="chat-messages" ref="messagesRef">
-          <div v-for="(msg, i) in messages" :key="i" class="chat-msg" :class="{ 'msg-self': msg.senderId === user.id, 'msg-system': msg.type !== 'CHAT' }">
-            <template v-if="msg.type !== 'CHAT'">
-              <div class="system-msg">{{ msg.content }}</div>
-            </template>
-            <template v-else>
-              <div class="msg-sender" v-if="msg.senderId !== user.id">{{ msg.senderName }}</div>
-              <div class="msg-bubble">
-                <span>{{ msg.content }}</span>
-                <span class="msg-time">{{ formatTime(msg.timestamp) }}</span>
+    <el-tabs v-model="activeTab" class="room-tabs">
+      <el-tab-pane label="聊天" name="chat">
+        <div class="room-body">
+          <div class="chat-area">
+            <div class="chat-messages" ref="messagesRef">
+              <div v-for="(msg, i) in messages" :key="i" class="chat-msg" :class="{ 'msg-self': msg.senderId === user.id, 'msg-system': msg.type !== 'CHAT' }">
+                <template v-if="msg.type !== 'CHAT'">
+                  <div class="system-msg">{{ msg.content }}</div>
+                </template>
+                <template v-else>
+                  <div class="msg-sender" v-if="msg.senderId !== user.id">{{ msg.senderName }}</div>
+                  <div class="msg-bubble">
+                    <span>{{ msg.content }}</span>
+                    <span class="msg-time">{{ formatTime(msg.timestamp) }}</span>
+                  </div>
+                </template>
               </div>
-            </template>
-          </div>
-        </div>
-        <div class="chat-input">
-          <el-input v-model="inputMsg" placeholder="输入消息..." @keyup.enter="sendMessage" :disabled="!connected" />
-          <el-button type="primary" @click="sendMessage" :disabled="!connected || !inputMsg.trim()">发送</el-button>
-        </div>
-      </div>
-
-      <div class="member-panel">
-        <h4>成员 ({{ members.length }})</h4>
-        <div class="member-list">
-          <div v-for="m in members" :key="m.id" class="member-item">
-            <el-avatar :size="32" :src="m.avatar || undefined">{{ (m.nickname || '?')[0] }}</el-avatar>
-            <div class="member-info">
-              <span class="member-name">{{ m.nickname }}</span>
-              <el-tag v-if="m.role === 'OWNER'" size="small" type="warning">房主</el-tag>
             </div>
-            <el-button v-if="isOwner && m.userId !== user.id" text type="danger" size="small" @click="handleKick(m.userId)">移除</el-button>
+            <div class="chat-input">
+              <el-input v-model="inputMsg" placeholder="输入消息..." @keyup.enter="sendMessage" :disabled="!connected" />
+              <el-button type="primary" @click="sendMessage" :disabled="!connected || !inputMsg.trim()">发送</el-button>
+            </div>
+          </div>
+
+          <div class="member-panel">
+            <h4>成员 ({{ members.length }})</h4>
+            <div class="member-list">
+              <div v-for="m in members" :key="m.id" class="member-item">
+                <el-avatar :size="32" :src="m.avatar || undefined">{{ (m.nickname || '?')[0] }}</el-avatar>
+                <div class="member-info">
+                  <span class="member-name">{{ m.nickname }}</span>
+                  <el-tag v-if="m.role === 'OWNER'" size="small" type="warning">房主</el-tag>
+                </div>
+                <el-button v-if="isOwner && m.userId !== user.id" text type="danger" size="small" @click="handleKick(m.userId)">移除</el-button>
+              </div>
+            </div>
           </div>
         </div>
-      </div>
-    </div>
+      </el-tab-pane>
+      <el-tab-pane label="行程白板" name="whiteboard">
+        <div class="whiteboard-container">
+          <WhiteboardPanel ref="whiteboardRef" :code="code" />
+        </div>
+      </el-tab-pane>
+    </el-tabs>
     </template>
 
     <div v-if="!connected" class="connection-status">
@@ -66,6 +75,7 @@ import { room } from '../../api/modules'
 import { createStompClient } from '../../utils/websocket'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import dayjs from 'dayjs'
+import WhiteboardPanel from './whiteboard/WhiteboardPanel.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -79,6 +89,8 @@ const messages = ref([])
 const inputMsg = ref('')
 const connected = ref(false)
 const messagesRef = ref(null)
+const activeTab = ref('chat')
+const whiteboardRef = ref(null)
 
 let stompClient = null
 let isFirstConnect = true
@@ -148,6 +160,14 @@ function connectWebSocket() {
         loadRoomInfo()
       }
     })
+
+    stompClient.subscribe('/topic/room/' + code + '/whiteboard', (message) => {
+      const update = JSON.parse(message.body)
+      if (update.operatorId === user.id) return
+      if (whiteboardRef.value) {
+        whiteboardRef.value.applyRemoteUpdate(update)
+      }
+    })
   }
 
   stompClient.onDisconnect = () => {
@@ -215,11 +235,12 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
-.room-detail { max-width: 1100px; margin: 20px auto; padding: 0 20px; }
+.room-detail { max-width: 1200px; margin: 20px auto; padding: 0 20px; }
 .room-top-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; padding: 12px 16px; background: #f5f7fa; border-radius: 8px; }
 .room-title { display: flex; align-items: center; gap: 10px; }
 .room-title h3 { margin: 0; }
-.room-body { display: flex; gap: 16px; height: calc(100vh - 260px); min-height: 400px; }
+.room-tabs { margin-top: 0; }
+.room-body { display: flex; gap: 16px; height: calc(100vh - 320px); min-height: 400px; }
 .chat-area { flex: 1; display: flex; flex-direction: column; border: 1px solid #e4e7ed; border-radius: 8px; overflow: hidden; }
 .chat-messages { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
 .chat-input { display: flex; gap: 8px; padding: 12px; border-top: 1px solid #e4e7ed; }
@@ -239,5 +260,6 @@ onUnmounted(() => {
 .member-item { display: flex; align-items: center; gap: 8px; }
 .member-info { flex: 1; display: flex; align-items: center; gap: 4px; }
 .member-name { font-size: 14px; }
+.whiteboard-container { height: calc(100vh - 320px); min-height: 400px; border: 1px solid #e4e7ed; border-radius: 8px; overflow: hidden; }
 .connection-status { position: fixed; bottom: 20px; right: 20px; }
 </style>

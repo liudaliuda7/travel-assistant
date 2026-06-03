@@ -68,7 +68,11 @@ export const room = {
   messages: (code) => http.get('/user/room/' + code + '/messages'),
   leave: (code) => http.post('/user/room/' + code + '/leave'),
   close: (code) => http.post('/user/room/' + code + '/close'),
-  kick: (code, userId) => http.post('/user/room/' + code + '/kick/' + userId)
+  kick: (code, userId) => http.post('/user/room/' + code + '/kick/' + userId),
+  whiteboard: (code) => http.get('/user/room/' + code + '/whiteboard'),
+  whiteboardAdd: (code, data) => http.post('/user/room/' + code + '/whiteboard/add', data),
+  whiteboardRemove: (code, id) => http.post('/user/room/' + code + '/whiteboard/remove/' + id),
+  whiteboardMove: (code, id, data) => http.post('/user/room/' + code + '/whiteboard/move/' + id, data)
 }
 
 const adminCrud = (base) => ({
