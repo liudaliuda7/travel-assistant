@@ -1,5 +1,6 @@
 <template>
   <div class="room-detail">
+    <template v-if="roomInfo.roomCode">
     <div class="room-top-bar">
       <div class="room-title">
         <h3>{{ roomInfo.roomName }}</h3>
@@ -49,6 +50,7 @@
         </div>
       </div>
     </div>
+    </template>
 
     <div v-if="!connected" class="connection-status">
       <el-tag type="info">正在连接...</el-tag>
@@ -94,8 +96,8 @@ function formatTime(timestamp) {
 async function loadRoomInfo() {
   try {
     const res = await room.info(code)
-    roomInfo.value = res.room
-    members.value = res.members
+    roomInfo.value = res.data.room
+    members.value = res.data.members
   } catch (e) {
     ElMessage.error('房间不存在或已关闭')
     router.push('/front/room')
@@ -105,8 +107,9 @@ async function loadRoomInfo() {
 async function loadRecentMessages() {
   try {
     const res = await room.messages(code)
-    if (res && res.length > 0) {
-      messages.value = res
+    const list = res.data || []
+    if (list.length > 0) {
+      messages.value = list
       scrollToBottom()
     }
   } catch (e) {

@@ -94,7 +94,7 @@ const joining = ref(false)
 
 async function loadRooms() {
   const res = await room.list()
-  rooms.value = res
+  rooms.value = res.data || []
 }
 
 async function handleCreate() {
@@ -104,7 +104,7 @@ async function handleCreate() {
   creating.value = true
   try {
     const res = await room.create(createForm.value)
-    createdCode.value = res.roomCode
+    createdCode.value = res.data.roomCode
     showCreate.value = false
     showCreateResult.value = true
     createForm.value.roomName = ''
@@ -122,10 +122,10 @@ async function handleJoin() {
   }
   joining.value = true
   try {
-    const res = await room.join({ roomCode: joinCode.value.trim().toUpperCase() })
+    const roomCode = joinCode.value.trim().toUpperCase()
+    await room.join({ roomCode })
     ElMessage.success('加入成功')
     showJoin.value = false
-    const roomCode = res.roomCode || joinCode.value.trim().toUpperCase()
     joinCode.value = ''
     router.push('/front/room/' + roomCode)
   } catch (e) {
