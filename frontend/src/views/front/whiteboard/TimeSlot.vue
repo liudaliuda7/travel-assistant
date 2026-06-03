@@ -1,5 +1,5 @@
 <template>
-  <div class="time-slot" :class="{ 'drag-over': isDragOver }" @dragover.prevent="onDragOver" @dragleave="onDragLeave" @drop="onDrop">
+  <div class="time-slot" :class="{ 'drag-over': isDragOver }" @dragenter.prevent="onDragEnter" @dragover.prevent="onDragOver" @dragleave="onDragLeave" @drop="onDrop">
     <div class="slot-header">{{ slotLabel }}</div>
     <div class="slot-items">
       <SlotItem v-for="item in items" :key="item.id" :item="item" @remove="$emit('removeItem', $event)" />
@@ -21,23 +21,33 @@ const props = defineProps({
 const emit = defineEmits(['addItem', 'moveItem', 'removeItem'])
 
 const isDragOver = ref(false)
+let dragCounter = 0
 
 const slotLabel = computed(() => {
   const map = { MORNING: '上午', AFTERNOON: '下午', EVENING: '晚上' }
   return map[props.timeSlot] || props.timeSlot
 })
 
-function onDragOver(e) {
-  e.dataTransfer.dropEffect = 'copy'
+function onDragEnter(e) {
+  dragCounter++
   isDragOver.value = true
 }
 
+function onDragOver(e) {
+  e.dataTransfer.dropEffect = 'copy'
+}
+
 function onDragLeave() {
-  isDragOver.value = false
+  dragCounter--
+  if (dragCounter <= 0) {
+    dragCounter = 0
+    isDragOver.value = false
+  }
 }
 
 function onDrop(e) {
   e.preventDefault()
+  dragCounter = 0
   isDragOver.value = false
   try {
     const data = JSON.parse(e.dataTransfer.getData('application/json'))

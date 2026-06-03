@@ -15,6 +15,8 @@
 </template>
 
 <script setup>
+import TimeSlot from './TimeSlot.vue'
+
 const props = defineProps({
   dayIndex: { type: Number, required: true },
   items: { type: Array, default: () => [] }

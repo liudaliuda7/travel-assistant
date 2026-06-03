@@ -136,7 +136,7 @@ onMounted(() => {
 .whiteboard-toolbar { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-bottom: 1px solid #e4e7ed; }
 .toolbar-label { font-size: 13px; color: #606266; }
 .whiteboard-body { flex: 1; display: flex; overflow: hidden; }
-.whiteboard-left { width: 260px; border-right: 1px solid #e4e7ed; overflow: hidden; display: flex; flex-direction: column; }
+.whiteboard-left { width: 260px; border-right: 1px solid #e4e7ed; overflow-y: auto; display: flex; flex-direction: column; }
 .whiteboard-right { flex: 1; overflow: hidden; padding: 12px; }
 .timeline-scroll { display: flex; gap: 12px; overflow-x: auto; height: 100%; padding-bottom: 8px; }
 </style>
