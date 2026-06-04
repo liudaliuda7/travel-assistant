@@ -15,6 +15,7 @@ import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -124,6 +125,49 @@ public class WhiteboardController {
 
         broadcast(code, "MOVE", item, user);
         return Result.success(item);
+    }
+
+    @PostMapping("/import")
+    public Result<?> importItems(@PathVariable String code, @RequestBody Map<String, Object> body) {
+        SysUser user = CurrentUserHolder.get();
+        PlanningRoom room = getRoomByCode(code);
+        if (room == null) return Result.error("房间不存在");
+        if (!isMember(room.getId(), user.getId())) return Result.error("您不是该房间成员");
+
+        @SuppressWarnings("unchecked")
+        List<Map<String, Object>> itemsData = (List<Map<String, Object>>) body.get("items");
+        if (itemsData == null || itemsData.isEmpty()) {
+            return Result.error("导入数据不能为空");
+        }
+
+        List<WhiteboardItem> created = new ArrayList<>();
+        for (Map<String, Object> data : itemsData) {
+            WhiteboardItem item = new WhiteboardItem();
+            item.setRoomId(room.getId());
+            item.setDayIndex((Integer) data.get("dayIndex"));
+            item.setTimeSlot((String) data.get("timeSlot"));
+            item.setItemType((String) data.get("itemType"));
+            item.setItemId(Long.valueOf(data.get("itemId").toString()));
+            item.setItemName((String) data.get("itemName"));
+            item.setItemCover((String) data.get("itemCover"));
+            item.setSortOrder(data.get("sortOrder") != null ? (Integer) data.get("sortOrder") : 0);
+            item.setVersion(1);
+            item.setAddedBy(user.getId());
+            item.setCreateTime(LocalDateTime.now());
+            item.setUpdateTime(LocalDateTime.now());
+            whiteboardItemMapper.insert(item);
+            created.add(item);
+        }
+
+        Map<String, Object> msg = new HashMap<>();
+        msg.put("action", "IMPORT");
+        msg.put("items", created);
+        msg.put("operatorId", user.getId());
+        msg.put("operatorName", user.getNickname());
+        msg.put("timestamp", LocalDateTime.now().toString());
+        messagingTemplate.convertAndSend("/topic/room/" + code + "/whiteboard", msg);
+
+        return Result.success(created);
     }
 
     private PlanningRoom getRoomByCode(String code) {

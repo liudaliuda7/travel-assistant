@@ -54,8 +54,20 @@
         </div>
       </el-tab-pane>
       <el-tab-pane label="行程白板" name="whiteboard">
-        <div class="whiteboard-container">
+        <div class="whiteboard-container" ref="whiteboardContainerRef" @mousemove="handleMouseMove" @mouseleave="handleMouseLeave">
           <WhiteboardPanel ref="whiteboardRef" :code="code" />
+          <!-- Remote cursors -->
+          <div
+            v-for="cursor in remoteCursors"
+            :key="cursor.userId"
+            class="remote-cursor"
+            :style="{ left: cursor.x + 'px', top: cursor.y + 'px' }"
+          >
+            <svg width="16" height="20" viewBox="0 0 16 20" fill="none">
+              <path d="M0 0L16 12H6L3 20L0 0Z" :fill="cursor.color" />
+            </svg>
+            <span class="cursor-label" :style="{ background: cursor.color }">{{ cursor.nickname }}</span>
+          </div>
         </div>
       </el-tab-pane>
     </el-tabs>
@@ -91,6 +103,12 @@ const connected = ref(false)
 const messagesRef = ref(null)
 const activeTab = ref('chat')
 const whiteboardRef = ref(null)
+const whiteboardContainerRef = ref(null)
+const remoteCursors = ref([])
+
+const cursorColors = ['#f56c6c', '#e6a23c', '#67c23a', '#409eff', '#909399', '#8e44ad', '#1abc9c', '#e74c3c']
+let cursorColorMap = {}
+let cursorThrottleTimer = null
 
 let stompClient = null
 let isFirstConnect = true
@@ -168,6 +186,27 @@ function connectWebSocket() {
         whiteboardRef.value.applyRemoteUpdate(update)
       }
     })
+
+    stompClient.subscribe('/topic/room/' + code + '/cursor', (message) => {
+      const data = JSON.parse(message.body)
+      if (data.userId === user.id) return
+      const idx = remoteCursors.value.findIndex(c => c.userId === data.userId)
+      const cursorData = {
+        userId: data.userId,
+        nickname: data.nickname,
+        x: data.x,
+        y: data.y,
+        color: getCursorColor(data.userId)
+      }
+      if (idx !== -1) {
+        remoteCursors.value[idx] = cursorData
+      } else {
+        remoteCursors.value.push(cursorData)
+      }
+      if (data.x < 0 && data.y < 0) {
+        remoteCursors.value = remoteCursors.value.filter(c => c.userId !== data.userId)
+      }
+    })
   }
 
   stompClient.onDisconnect = () => {
@@ -221,6 +260,35 @@ async function handleKick(userId) {
   await room.kick(code, userId)
 }
 
+function getCursorColor(userId) {
+  if (!cursorColorMap[userId]) {
+    const idx = Object.keys(cursorColorMap).length % cursorColors.length
+    cursorColorMap[userId] = cursorColors[idx]
+  }
+  return cursorColorMap[userId]
+}
+
+function handleMouseMove(e) {
+  if (activeTab.value !== 'whiteboard' || !connected.value) return
+  if (cursorThrottleTimer) return
+  cursorThrottleTimer = setTimeout(() => { cursorThrottleTimer = null }, 50)
+  const rect = whiteboardContainerRef.value.getBoundingClientRect()
+  const x = e.clientX - rect.left
+  const y = e.clientY - rect.top
+  stompClient.publish({
+    destination: '/app/room/' + code + '/cursor',
+    body: JSON.stringify({ x, y })
+  })
+}
+
+function handleMouseLeave() {
+  if (!connected.value) return
+  stompClient.publish({
+    destination: '/app/room/' + code + '/cursor',
+    body: JSON.stringify({ x: -100, y: -100 })
+  })
+}
+
 onMounted(() => {
   loadRoomInfo()
   loadRecentMessages()
@@ -260,6 +328,8 @@ onUnmounted(() => {
 .member-item { display: flex; align-items: center; gap: 8px; }
 .member-info { flex: 1; display: flex; align-items: center; gap: 4px; }
 .member-name { font-size: 14px; }
-.whiteboard-container { height: calc(100vh - 320px); min-height: 400px; border: 1px solid #e4e7ed; border-radius: 8px; overflow: hidden; }
+.whiteboard-container { height: calc(100vh - 320px); min-height: 400px; border: 1px solid #e4e7ed; border-radius: 8px; overflow: hidden; position: relative; }
+.remote-cursor { position: absolute; pointer-events: none; z-index: 999; transition: left 0.1s linear, top 0.1s linear; }
+.cursor-label { display: inline-block; margin-left: 4px; margin-top: -2px; padding: 1px 6px; border-radius: 3px; font-size: 11px; color: #fff; white-space: nowrap; vertical-align: top; }
 .connection-status { position: fixed; bottom: 20px; right: 20px; }
 </style>

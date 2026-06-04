@@ -45,6 +45,21 @@ public class RoomMessageController {
         messagingTemplate.convertAndSend("/topic/room/" + code + "/messages", msg);
     }
 
+    @MessageMapping("/room/{code}/cursor")
+    public void handleCursor(@DestinationVariable String code,
+                             @Payload Map<String, Object> payload,
+                             SimpMessageHeaderAccessor headerAccessor) {
+        StompPrincipal principal = (StompPrincipal) headerAccessor.getUser();
+        if (principal == null) return;
+
+        Map<String, Object> msg = new HashMap<>();
+        msg.put("userId", principal.getUserId());
+        msg.put("nickname", principal.getNickname());
+        msg.put("x", payload.get("x"));
+        msg.put("y", payload.get("y"));
+        messagingTemplate.convertAndSend("/topic/room/" + code + "/cursor", msg);
+    }
+
     @GetMapping("/user/room/{code}/messages")
     @ResponseBody
     public Map<String, Object> getRecentMessages(@PathVariable String code,

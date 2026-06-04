@@ -7,6 +7,7 @@ import com.travel.common.Result;
 import com.travel.entity.*;
 import com.travel.mapper.*;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.HashMap;
@@ -31,6 +32,10 @@ public class AdminController {
     @Autowired private RoutePlanMapper routePlanMapper;
     @Autowired private TravelNoteMapper travelNoteMapper;
     @Autowired private ScenicCommentMapper scenicCommentMapper;
+    @Autowired private PlanningRoomMapper planningRoomMapper;
+    @Autowired private PlanningRoomMemberMapper planningRoomMemberMapper;
+    @Autowired private WhiteboardItemMapper whiteboardItemMapper;
+    @Autowired private SimpMessagingTemplate messagingTemplate;
 
     // ---- Dashboard ----
     @GetMapping("/dashboard")
@@ -512,6 +517,47 @@ public class AdminController {
         ScenicComment c = scenicCommentMapper.selectById(id);
         if (c == null) throw new BusinessException("评论不存在");
         scenicCommentMapper.deleteById(id);
+        return Result.success();
+    }
+
+    // ---- Room management ----
+    @GetMapping("/room/list")
+    public Result<Page<PlanningRoom>> roomList(@RequestParam(defaultValue = "1") long page,
+                                               @RequestParam(defaultValue = "10") long size,
+                                               @RequestParam(required = false) String keyword,
+                                               @RequestParam(required = false) String status) {
+        QueryWrapper<PlanningRoom> w = new QueryWrapper<>();
+        if (keyword != null && !keyword.isEmpty()) {
+            w.and(qq -> qq.like("room_name", keyword).or().like("room_code", keyword));
+        }
+        if (status != null && !status.isEmpty()) w.eq("status", status);
+        w.orderByDesc("create_time");
+        Page<PlanningRoom> p = planningRoomMapper.selectPage(new Page<>(page, size), w);
+        for (PlanningRoom r : p.getRecords()) {
+            if (r.getOwnerId() != null) {
+                SysUser u = userMapper.selectById(r.getOwnerId());
+                if (u != null) r.setOwnerName(u.getNickname());
+            }
+            Long mc = planningRoomMemberMapper.selectCount(
+                    new QueryWrapper<PlanningRoomMember>().eq("room_id", r.getId()));
+            r.setMemberCount(mc.intValue());
+        }
+        return Result.success(p);
+    }
+
+    @PostMapping("/room/dissolve/{id}")
+    public Result<Void> roomDissolve(@PathVariable Long id) {
+        PlanningRoom r = planningRoomMapper.selectById(id);
+        if (r == null) throw new BusinessException("房间不存在");
+        r.setStatus("CLOSED");
+        planningRoomMapper.updateById(r);
+
+        Map<String, Object> msg = new HashMap<>();
+        msg.put("type", "ROOM_CLOSED");
+        msg.put("content", "房间已被管理员强制解散");
+        msg.put("timestamp", java.time.LocalDateTime.now().toString());
+        messagingTemplate.convertAndSend("/topic/room/" + r.getRoomCode() + "/messages", msg);
+
         return Result.success();
     }
 }

@@ -112,8 +112,28 @@
         <el-button type="success" size="large" @click="savePlan" :loading="saving">
           保存为「我的路线规划」
         </el-button>
+        <el-button type="primary" size="large" @click="showImportDialog" :loading="importing">
+          导入白板
+        </el-button>
       </div>
     </div>
+
+    <!-- Import to whiteboard dialog -->
+    <el-dialog v-model="importDialogVisible" title="导入到房间白板" width="440px">
+      <div v-if="myRooms.length === 0" style="text-align:center;color:#999;padding:20px 0">
+        暂无可用房间，请先创建或加入一个房间
+      </div>
+      <el-radio-group v-else v-model="selectedRoomCode" style="display:flex;flex-direction:column;gap:12px">
+        <el-radio v-for="r in myRooms" :key="r.roomCode" :value="r.roomCode" style="height:auto">
+          <span style="font-weight:600">{{ r.roomName }}</span>
+          <span style="margin-left:8px;color:#999;font-size:12px">{{ r.roomCode }}</span>
+        </el-radio>
+      </el-radio-group>
+      <template #footer>
+        <el-button @click="importDialogVisible = false">取消</el-button>
+        <el-button type="primary" @click="doImport" :disabled="!selectedRoomCode" :loading="importing">确认导入</el-button>
+      </template>
+    </el-dialog>
 
     <!-- Empty state -->
     <el-empty v-if="!result && !loading" description="输入目的地、天数和预算，AI 将为你智能生成旅行路线" />
@@ -124,12 +144,16 @@
 import { ref, reactive, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { ai, user } from '../../api/modules'
+import { ai, user, room } from '../../api/modules'
 
 const route = useRoute()
 const router = useRouter()
 const loading = ref(false)
 const saving = ref(false)
+const importing = ref(false)
+const importDialogVisible = ref(false)
+const myRooms = ref([])
+const selectedRoomCode = ref('')
 const result = ref(null)
 const form = reactive({
   city: '',
@@ -176,6 +200,81 @@ async function savePlan() {
     ElMessage.error('保存失败，请先登录')
   } finally {
     saving.value = false
+  }
+}
+
+async function showImportDialog() {
+  try {
+    const res = await room.list()
+    myRooms.value = res.data || []
+    selectedRoomCode.value = ''
+    importDialogVisible.value = true
+  } catch (e) {
+    ElMessage.error('请先登录')
+  }
+}
+
+async function doImport() {
+  if (!selectedRoomCode.value) return
+  importing.value = true
+  try {
+    const items = []
+    for (const day of result.value.schedule) {
+      const dayIndex = day.day - 1
+      if (day.morning) {
+        items.push({
+          dayIndex,
+          timeSlot: 'MORNING',
+          itemType: 'SCENIC',
+          itemId: day.morning.id,
+          itemName: day.morning.name,
+          itemCover: day.morning.cover || '',
+          sortOrder: 0
+        })
+      }
+      if (day.afternoon) {
+        items.push({
+          dayIndex,
+          timeSlot: 'AFTERNOON',
+          itemType: day.afternoon.type === 'scenic' ? 'SCENIC' : 'FOOD',
+          itemId: day.afternoon.id,
+          itemName: day.afternoon.name,
+          itemCover: day.afternoon.cover || '',
+          sortOrder: 0
+        })
+      }
+      if (day.evening) {
+        if (day.evening.foodId) {
+          items.push({
+            dayIndex,
+            timeSlot: 'EVENING',
+            itemType: 'FOOD',
+            itemId: day.evening.foodId,
+            itemName: day.evening.foodName,
+            itemCover: day.evening.foodCover || '',
+            sortOrder: 0
+          })
+        }
+        if (day.evening.hotelId) {
+          items.push({
+            dayIndex,
+            timeSlot: 'EVENING',
+            itemType: 'HOTEL',
+            itemId: day.evening.hotelId,
+            itemName: day.evening.hotelName,
+            itemCover: day.evening.hotelCover || '',
+            sortOrder: 1
+          })
+        }
+      }
+    }
+    await room.whiteboardImport(selectedRoomCode.value, { items })
+    ElMessage.success('已成功导入到白板')
+    importDialogVisible.value = false
+  } catch (e) {
+    ElMessage.error('导入失败')
+  } finally {
+    importing.value = false
   }
 }
 </script>

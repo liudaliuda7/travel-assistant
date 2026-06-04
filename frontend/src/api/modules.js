@@ -72,7 +72,8 @@ export const room = {
   whiteboard: (code) => http.get('/user/room/' + code + '/whiteboard'),
   whiteboardAdd: (code, data) => http.post('/user/room/' + code + '/whiteboard/add', data),
   whiteboardRemove: (code, id) => http.post('/user/room/' + code + '/whiteboard/remove/' + id),
-  whiteboardMove: (code, id, data) => http.post('/user/room/' + code + '/whiteboard/move/' + id, data)
+  whiteboardMove: (code, id, data) => http.post('/user/room/' + code + '/whiteboard/move/' + id, data),
+  whiteboardImport: (code, data) => http.post('/user/room/' + code + '/whiteboard/import', data)
 }
 
 const adminCrud = (base) => ({
@@ -118,5 +119,9 @@ export const admin = {
   comment: {
     list: (params) => http.get('/admin/comment/list', { params }),
     remove: (id) => http.delete(`/admin/comment/${id}`)
+  },
+  room: {
+    list: (params) => http.get('/admin/room/list', { params }),
+    dissolve: (id) => http.post(`/admin/room/dissolve/${id}`)
   }
 }
