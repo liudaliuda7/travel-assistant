@@ -162,6 +162,7 @@ public class WhiteboardController {
         Map<String, Object> msg = new HashMap<>();
         msg.put("action", "IMPORT");
         msg.put("items", created);
+        msg.put("days", body.get("days"));
         msg.put("operatorId", user.getId());
         msg.put("operatorName", user.getNickname());
         msg.put("timestamp", LocalDateTime.now().toString());

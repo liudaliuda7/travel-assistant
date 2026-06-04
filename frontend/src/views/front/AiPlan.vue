@@ -123,12 +123,18 @@
       <div v-if="myRooms.length === 0" style="text-align:center;color:#999;padding:20px 0">
         暂无可用房间，请先创建或加入一个房间
       </div>
-      <el-radio-group v-else v-model="selectedRoomCode" style="display:flex;flex-direction:column;gap:12px">
-        <el-radio v-for="r in myRooms" :key="r.roomCode" :value="r.roomCode" style="height:auto">
-          <span style="font-weight:600">{{ r.roomName }}</span>
-          <span style="margin-left:8px;color:#999;font-size:12px">{{ r.roomCode }}</span>
-        </el-radio>
-      </el-radio-group>
+      <div v-else class="room-select-list">
+        <div
+          v-for="r in myRooms"
+          :key="r.roomCode"
+          class="room-select-item"
+          :class="{ active: selectedRoomCode === r.roomCode }"
+          @click="selectedRoomCode = r.roomCode"
+        >
+          <div class="room-select-name">{{ r.roomName }}</div>
+          <div class="room-select-code">房间码：{{ r.roomCode }}</div>
+        </div>
+      </div>
       <template #footer>
         <el-button @click="importDialogVisible = false">取消</el-button>
         <el-button type="primary" @click="doImport" :disabled="!selectedRoomCode" :loading="importing">确认导入</el-button>
@@ -268,9 +274,10 @@ async function doImport() {
         }
       }
     }
-    await room.whiteboardImport(selectedRoomCode.value, { items })
-    ElMessage.success('已成功导入到白板')
+    await room.whiteboardImport(selectedRoomCode.value, { items, days: result.value.days })
+    ElMessage.success('已成功导入到白板，正在跳转...')
     importDialogVisible.value = false
+    router.push('/front/room/' + selectedRoomCode.value + '?tab=whiteboard')
   } catch (e) {
     ElMessage.error('导入失败')
   } finally {
@@ -300,4 +307,10 @@ async function doImport() {
 .period-meta { display: flex; align-items: center; gap: 10px; font-size: 13px; color: #999; }
 .evening-content { flex-direction: column; gap: 12px; }
 .evening-item { display: flex; gap: 12px; align-items: center; }
+.room-select-list { display: flex; flex-direction: column; gap: 10px; }
+.room-select-item { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; border: 2px solid #e4e7ed; border-radius: 8px; cursor: pointer; transition: all 0.2s; }
+.room-select-item:hover { border-color: #409eff; background: #f0f7ff; }
+.room-select-item.active { border-color: #409eff; background: #ecf5ff; }
+.room-select-name { font-size: 15px; font-weight: 600; color: #303133; }
+.room-select-code { font-size: 12px; color: #909399; }
 </style>

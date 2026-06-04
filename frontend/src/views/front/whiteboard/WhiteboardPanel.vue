@@ -54,7 +54,7 @@ const props = defineProps({
 
 const emit = defineEmits(['wsMessage'])
 
-const days = ref(3)
+const days = ref(1)
 const items = ref([])
 const loading = ref(false)
 const whiteboardContentRef = ref(null)
@@ -64,8 +64,8 @@ async function loadWhiteboard() {
   try {
     const res = await room.whiteboard(props.code)
     items.value = res.data || []
-    const maxDay = items.value.reduce((max, i) => Math.max(max, i.dayIndex), -1)
-    if (maxDay + 1 > days.value) {
+    if (items.value.length > 0) {
+      const maxDay = items.value.reduce((max, i) => Math.max(max, i.dayIndex), 0)
       days.value = maxDay + 1
     }
   } catch (e) {
@@ -143,10 +143,9 @@ function applyRemoteUpdate(message) {
       const exists = items.value.find(i => i.id === it.id)
       if (!exists) items.value.push(it)
     }
-    const maxDay = items.value.reduce((max, i) => Math.max(max, i.dayIndex), -1)
-    if (maxDay + 1 > days.value) {
-      days.value = maxDay + 1
-    }
+    const targetDays = message.days || 0
+    const maxDay = items.value.reduce((max, i) => Math.max(max, i.dayIndex), 0)
+    days.value = Math.max(maxDay + 1, targetDays)
   }
 }
 
