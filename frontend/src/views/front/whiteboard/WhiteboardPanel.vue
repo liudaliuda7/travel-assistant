@@ -145,7 +145,7 @@ function applyRemoteUpdate(message) {
     }
     const targetDays = message.days || 0
     const maxDay = items.value.reduce((max, i) => Math.max(max, i.dayIndex), 0)
-    days.value = Math.max(maxDay + 1, targetDays)
+    days.value = Math.max(maxDay + 1, targetDays, days.value)
   }
 }
 
