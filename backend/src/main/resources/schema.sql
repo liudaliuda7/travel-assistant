@@ -32,6 +32,8 @@ CREATE TABLE scenic_spot (
   type_id BIGINT,
   city VARCHAR(64),
   address VARCHAR(255),
+  latitude DECIMAL(10,6),
+  longitude DECIMAL(10,6),
   cover VARCHAR(255),
   description CLOB,
   ticket_price DECIMAL(10,2) DEFAULT 0,
@@ -249,6 +251,18 @@ CREATE TABLE planning_room_member (
   user_id BIGINT NOT NULL,
   role VARCHAR(16) DEFAULT 'MEMBER',
   join_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+DROP TABLE IF EXISTS route_optimization_log;
+CREATE TABLE route_optimization_log (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  user_id BIGINT,
+  city VARCHAR(64),
+  spot_ids VARCHAR(500),
+  optimized_order VARCHAR(500),
+  total_distance DECIMAL(10,2),
+  total_duration INT,
+  create_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
 DROP TABLE IF EXISTS whiteboard_item;

@@ -27,8 +27,9 @@
           <el-tag>{{ row.status === 'CONFIRMED' ? '已确认' : '草稿' }}</el-tag>
         </template>
       </el-table-column>
-      <el-table-column label="操作" width="160">
+      <el-table-column label="操作" width="220">
         <template #default="{row}">
+          <el-button size="small" type="warning" @click="viewOnMap(row)">地图路线</el-button>
           <el-button size="small" @click="edit(row)">编辑</el-button>
           <el-button size="small" type="danger" @click="remove(row)">删除</el-button>
         </template>
@@ -59,8 +60,11 @@
 
 <script setup>
 import { reactive, ref, onMounted } from 'vue'
+import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { user } from '../../../api/modules'
+
+const router = useRouter()
 const list = ref([]); const showDlg = ref(false)
 const form = reactive({})
 async function load() { list.value = (await user.myPlans()).data }
@@ -110,5 +114,14 @@ function auditLabel(s) {
 function auditTagType(s) {
   return ({ 0: 'warning', 1: 'success', 2: 'danger' })[s] || 'warning'
 }
+
+function viewOnMap(row) {
+  if (!row.city) {
+    ElMessage.warning('该规划没有城市信息')
+    return
+  }
+  router.push({ path: '/front/route-map', query: { city: row.city } })
+}
+
 onMounted(load)
 </script>

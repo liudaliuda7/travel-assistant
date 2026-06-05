@@ -28,6 +28,7 @@ public class AnalyticsController {
     @Autowired private WhiteboardItemMapper whiteboardItemMapper;
     @Autowired private PlanningRoomMemberMapper planningRoomMemberMapper;
     @Autowired private HotelOrderMapper hotelOrderMapper;
+    @Autowired private RouteOptimizationLogMapper routeOptimizationLogMapper;
 
     @GetMapping("/scenic-heat")
     public Result<Map<String, Object>> scenicHeat(
@@ -219,6 +220,80 @@ public class AnalyticsController {
         result.put("totalOperations", totalOps);
         result.put("avgOpsPerUser", avgOpsPerUser);
         result.put("dailyTrend", dailyOps);
+
+        return Result.success(result);
+    }
+
+    @GetMapping("/route-heatmap")
+    public Result<Map<String, Object>> routeHeatmap(@RequestParam(defaultValue = "month") String period) {
+        LocalDateTime start = calcStart(period);
+
+        List<RouteOptimizationLog> logs = routeOptimizationLogMapper.selectList(
+                new QueryWrapper<RouteOptimizationLog>().ge("create_time", start));
+
+        // Count frequency of each spot appearing in optimized routes
+        Map<Long, Integer> spotFrequency = new HashMap<>();
+        Map<String, Integer> cityFrequency = new HashMap<>();
+        for (RouteOptimizationLog log : logs) {
+            if (log.getSpotIds() != null) {
+                for (String idStr : log.getSpotIds().split(",")) {
+                    try {
+                        spotFrequency.merge(Long.parseLong(idStr.trim()), 1, Integer::sum);
+                    } catch (NumberFormatException ignored) {}
+                }
+            }
+            if (log.getCity() != null) {
+                cityFrequency.merge(log.getCity(), 1, Integer::sum);
+            }
+        }
+
+        // Get spot details with coordinates for heatmap
+        List<Map<String, Object>> heatPoints = new ArrayList<>();
+        if (!spotFrequency.isEmpty()) {
+            List<ScenicSpot> spots = scenicSpotMapper.selectBatchIds(spotFrequency.keySet());
+            for (ScenicSpot spot : spots) {
+                if (spot.getLatitude() != null && spot.getLongitude() != null) {
+                    Map<String, Object> point = new HashMap<>();
+                    point.put("spotId", spot.getId());
+                    point.put("name", spot.getName());
+                    point.put("city", spot.getCity());
+                    point.put("latitude", spot.getLatitude());
+                    point.put("longitude", spot.getLongitude());
+                    point.put("count", spotFrequency.getOrDefault(spot.getId(), 0));
+                    heatPoints.add(point);
+                }
+            }
+        }
+        heatPoints.sort((a, b) -> (int) b.get("count") - (int) a.get("count"));
+
+        // Popular route segments
+        Map<String, Integer> segmentFrequency = new HashMap<>();
+        for (RouteOptimizationLog log : logs) {
+            if (log.getOptimizedOrder() != null) {
+                String[] ids = log.getOptimizedOrder().split(",");
+                for (int i = 0; i < ids.length - 1; i++) {
+                    String seg = ids[i].trim() + "->" + ids[i + 1].trim();
+                    segmentFrequency.merge(seg, 1, Integer::sum);
+                }
+            }
+        }
+
+        List<Map<String, Object>> popularSegments = segmentFrequency.entrySet().stream()
+                .sorted((a, b) -> b.getValue() - a.getValue())
+                .limit(10)
+                .map(e -> {
+                    Map<String, Object> seg = new HashMap<>();
+                    seg.put("segment", e.getKey());
+                    seg.put("count", e.getValue());
+                    return seg;
+                })
+                .collect(Collectors.toList());
+
+        Map<String, Object> result = new HashMap<>();
+        result.put("heatPoints", heatPoints);
+        result.put("cityFrequency", cityFrequency);
+        result.put("popularSegments", popularSegments);
+        result.put("totalOptimizations", logs.size());
 
         return Result.success(result);
     }

@@ -76,6 +76,12 @@ export const room = {
   whiteboardImport: (code, data) => http.post('/user/room/' + code + '/whiteboard/import', data)
 }
 
+export const routeOptimize = {
+  optimize: (data) => http.post('/route-optimize/optimize', data),
+  calculate: (data) => http.post('/route-optimize/calculate', data),
+  spots: (city) => http.get('/route-optimize/spots', { params: { city } })
+}
+
 const adminCrud = (base) => ({
   list: (params) => http.get(`/admin/${base}/list`, { params }),
   save: (data) => http.post(`/admin/${base}/save`, data),
@@ -128,6 +134,7 @@ export const admin = {
     scenicHeat: (params) => http.get('/admin/analytics/scenic-heat', { params }),
     userFunnel: (params) => http.get('/admin/analytics/user-funnel', { params }),
     aiPlanStats: (params) => http.get('/admin/analytics/ai-plan-stats', { params }),
-    whiteboardActivity: (params) => http.get('/admin/analytics/whiteboard-activity', { params })
+    whiteboardActivity: (params) => http.get('/admin/analytics/whiteboard-activity', { params }),
+    routeHeatmap: (params) => http.get('/admin/analytics/route-heatmap', { params })
   }
 }

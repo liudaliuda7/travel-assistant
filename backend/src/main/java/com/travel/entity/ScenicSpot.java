@@ -16,6 +16,8 @@ public class ScenicSpot {
     private Long typeId;
     private String city;
     private String address;
+    private BigDecimal latitude;
+    private BigDecimal longitude;
     private String cover;
     private String description;
     private BigDecimal ticketPrice;

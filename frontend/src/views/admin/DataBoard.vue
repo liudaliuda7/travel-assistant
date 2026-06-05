@@ -43,7 +43,7 @@
     </el-row>
 
     <!-- 白板协作活跃度 -->
-    <el-row :gutter="16">
+    <el-row :gutter="16" style="margin-bottom:16px">
       <el-col :span="24">
         <el-card shadow="hover">
           <template #header><span>房间白板协作活跃度</span></template>
@@ -77,6 +77,38 @@
         </el-card>
       </el-col>
     </el-row>
+
+    <!-- 热门路线热力图 -->
+    <el-row :gutter="16">
+      <el-col :span="24">
+        <el-card shadow="hover">
+          <template #header>
+            <div class="card-header">
+              <span>热门路线热力图</span>
+              <el-tag type="info" size="small">总优化次数：{{ routeHeatmapData.totalOptimizations || 0 }}</el-tag>
+            </div>
+          </template>
+          <el-row :gutter="16" style="margin-bottom:16px">
+            <el-col :span="16">
+              <div id="route-heatmap-container" style="height:400px;border-radius:8px;overflow:hidden"></div>
+            </el-col>
+            <el-col :span="8">
+              <div class="heatmap-sidebar">
+                <h4>热门景点排名</h4>
+                <div v-for="(point, idx) in (routeHeatmapData.heatPoints || []).slice(0, 8)" :key="idx" class="heat-rank-item">
+                  <span class="rank-num" :class="{ top3: idx < 3 }">{{ idx + 1 }}</span>
+                  <span class="rank-name">{{ point.name }}</span>
+                  <span class="rank-city">{{ point.city }}</span>
+                  <span class="rank-count">{{ point.count }}次</span>
+                </div>
+                <h4 style="margin-top:16px">城市路线规划频次</h4>
+                <div ref="cityFreqChartRef" style="height:180px"></div>
+              </div>
+            </el-col>
+          </el-row>
+        </el-card>
+      </el-col>
+    </el-row>
   </div>
 </template>
 
@@ -88,21 +120,26 @@ import { admin } from '../../api/modules'
 const period = ref('month')
 const drillCity = ref('')
 const whiteboardData = ref({})
+const routeHeatmapData = ref({})
 
 const heatChartRef = ref(null)
 const funnelChartRef = ref(null)
 const aiChartRef = ref(null)
 const wbChartRef = ref(null)
+const cityFreqChartRef = ref(null)
 
 let heatChart = null
 let funnelChart = null
 let aiChart = null
 let wbChart = null
+let cityFreqChart = null
+let routeHeatmapMap = null
 
 onMounted(() => {
   nextTick(() => {
     initCharts()
     fetchAll()
+    loadHeatmapMap()
     window.addEventListener('resize', handleResize)
   })
 })
@@ -113,6 +150,8 @@ onBeforeUnmount(() => {
   funnelChart?.dispose()
   aiChart?.dispose()
   wbChart?.dispose()
+  cityFreqChart?.dispose()
+  if (routeHeatmapMap) routeHeatmapMap.destroy()
 })
 
 function initCharts() {
@@ -134,6 +173,7 @@ function handleResize() {
   funnelChart?.resize()
   aiChart?.resize()
   wbChart?.resize()
+  cityFreqChart?.resize()
 }
 
 function fetchAll() {
@@ -141,6 +181,7 @@ function fetchAll() {
   fetchUserFunnel()
   fetchAiPlanStats()
   fetchWhiteboardActivity()
+  fetchRouteHeatmap()
 }
 
 function exitDrill() {
@@ -354,6 +395,80 @@ async function fetchWhiteboardActivity() {
     }]
   }, true)
 }
+
+function loadHeatmapMap() {
+  if (window.AMap) {
+    initHeatmapMap()
+    return
+  }
+  window._AMapSecurityConfig = { securityJsCode: '' }
+  const script = document.createElement('script')
+  script.src = 'https://webapi.amap.com/maps?v=2.0&key=ab043341c2e5ac5dfe66191bf0b3b8f6&plugin=AMap.HeatMap'
+  script.onload = () => initHeatmapMap()
+  document.head.appendChild(script)
+}
+
+function initHeatmapMap() {
+  const container = document.getElementById('route-heatmap-container')
+  if (!container) return
+  routeHeatmapMap = new window.AMap.Map('route-heatmap-container', {
+    zoom: 5,
+    center: [108.5, 34.0],
+    mapStyle: 'amap://styles/fresh'
+  })
+}
+
+async function fetchRouteHeatmap() {
+  const res = await admin.analytics.routeHeatmap({ period: period.value })
+  routeHeatmapData.value = res.data || {}
+
+  // Render city frequency chart
+  nextTick(() => {
+    if (!cityFreqChart && cityFreqChartRef.value) {
+      cityFreqChart = echarts.init(cityFreqChartRef.value)
+    }
+    const cityFreq = routeHeatmapData.value.cityFrequency || {}
+    const cities = Object.keys(cityFreq)
+    const values = Object.values(cityFreq)
+    if (cityFreqChart) {
+      cityFreqChart.setOption({
+        tooltip: { trigger: 'axis' },
+        grid: { left: 0, right: 0, top: 10, bottom: 0, containLabel: true },
+        xAxis: { type: 'category', data: cities, axisLabel: { fontSize: 11 } },
+        yAxis: { type: 'value', show: false },
+        series: [{
+          type: 'bar',
+          data: values.map((v, i) => ({
+            value: v,
+            itemStyle: { color: ['#409EFF', '#67C23A', '#E6A23C', '#F56C6C', '#909399'][i % 5] }
+          })),
+          barMaxWidth: 24,
+          label: { show: true, position: 'top', fontSize: 11 }
+        }]
+      }, true)
+    }
+  })
+
+  // Update map with heatmap points
+  if (routeHeatmapMap && routeHeatmapData.value.heatPoints) {
+    // Add markers for heat points
+    routeHeatmapData.value.heatPoints.forEach(point => {
+      const size = Math.min(12 + point.count * 4, 36)
+      const marker = new window.AMap.Marker({
+        position: [parseFloat(point.longitude), parseFloat(point.latitude)],
+        content: `<div style="width:${size}px;height:${size}px;border-radius:50%;background:rgba(255,75,75,${Math.min(0.3 + point.count * 0.15, 0.9)});border:2px solid rgba(255,75,75,0.8);display:flex;align-items:center;justify-content:center;font-size:10px;color:#fff;font-weight:700">${point.count}</div>`,
+        offset: new window.AMap.Pixel(-size / 2, -size / 2)
+      })
+      marker.setLabel({
+        content: point.name,
+        offset: new window.AMap.Pixel(0, 5),
+        direction: 'bottom'
+      })
+      routeHeatmapMap.add(marker)
+    })
+    routeHeatmapMap.setFitView()
+  }
+}
 </script>
 
 <style scoped>
@@ -390,5 +505,57 @@ async function fetchWhiteboardActivity() {
   font-size: 12px;
   color: #999;
   margin-top: 4px;
+}
+
+.heatmap-sidebar h4 {
+  margin: 0 0 8px 0;
+  font-size: 14px;
+  color: #303133;
+}
+
+.heat-rank-item {
+  display: flex;
+  align-items: center;
+  padding: 6px 0;
+  border-bottom: 1px solid #f5f5f5;
+  gap: 8px;
+}
+
+.rank-num {
+  width: 20px;
+  height: 20px;
+  border-radius: 4px;
+  background: #e0e0e0;
+  color: #666;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.rank-num.top3 {
+  background: #ff6b6b;
+  color: white;
+}
+
+.rank-name {
+  flex: 1;
+  font-size: 13px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rank-city {
+  font-size: 11px;
+  color: #999;
+}
+
+.rank-count {
+  font-size: 12px;
+  font-weight: 700;
+  color: #409EFF;
 }
 </style>

@@ -112,6 +112,9 @@
         <el-button type="success" size="large" @click="savePlan" :loading="saving">
           保存为「我的路线规划」
         </el-button>
+        <el-button type="warning" size="large" @click="viewOnMap">
+          在地图上查看路线
+        </el-button>
         <el-button type="primary" size="large" @click="showImportDialog" :loading="importing">
           导入白板
         </el-button>
@@ -207,6 +210,20 @@ async function savePlan() {
   } finally {
     saving.value = false
   }
+}
+
+function viewOnMap() {
+  if (!result.value) return
+  const spotIds = []
+  for (const day of result.value.schedule) {
+    if (day.morning && day.morning.type === 'scenic') spotIds.push(day.morning.id)
+    if (day.afternoon && day.afternoon.type === 'scenic') spotIds.push(day.afternoon.id)
+  }
+  if (spotIds.length < 2) {
+    ElMessage.warning('景点不足2个，无法生成地图路线')
+    return
+  }
+  router.push({ path: '/front/route-map', query: { city: result.value.city, spotIds: spotIds.join(',') } })
 }
 
 async function showImportDialog() {
