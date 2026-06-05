@@ -1,0 +1,394 @@
+<template>
+  <div class="data-board">
+    <div class="board-header">
+      <h2>数据大盘</h2>
+      <div class="period-selector">
+        <el-radio-group v-model="period" @change="fetchAll">
+          <el-radio-button label="day">今日</el-radio-button>
+          <el-radio-button label="week">本周</el-radio-button>
+          <el-radio-button label="month">本月</el-radio-button>
+        </el-radio-group>
+      </div>
+    </div>
+
+    <!-- 景点热度排行 -->
+    <el-row :gutter="16" style="margin-bottom:16px">
+      <el-col :span="24">
+        <el-card shadow="hover">
+          <template #header>
+            <div class="card-header">
+              <span>{{ drillCity ? `${drillCity} - 景点热度排行` : '各城市景点热度排行' }}</span>
+              <el-button v-if="drillCity" type="primary" link @click="exitDrill">← 返回城市视图</el-button>
+            </div>
+          </template>
+          <div ref="heatChartRef" style="height:360px"></div>
+        </el-card>
+      </el-col>
+    </el-row>
+
+    <!-- 漏斗 + AI统计 -->
+    <el-row :gutter="16" style="margin-bottom:16px">
+      <el-col :span="12">
+        <el-card shadow="hover">
+          <template #header><span>用户行为漏斗分析</span></template>
+          <div ref="funnelChartRef" style="height:360px"></div>
+        </el-card>
+      </el-col>
+      <el-col :span="12">
+        <el-card shadow="hover">
+          <template #header><span>AI规划使用率与满意度</span></template>
+          <div ref="aiChartRef" style="height:360px"></div>
+        </el-card>
+      </el-col>
+    </el-row>
+
+    <!-- 白板协作活跃度 -->
+    <el-row :gutter="16">
+      <el-col :span="24">
+        <el-card shadow="hover">
+          <template #header><span>房间白板协作活跃度</span></template>
+          <el-row :gutter="16" style="margin-bottom:16px">
+            <el-col :span="6">
+              <div class="stat-card">
+                <div class="stat-value">{{ whiteboardData.activeRooms || 0 }}</div>
+                <div class="stat-label">实时在线房间数</div>
+              </div>
+            </el-col>
+            <el-col :span="6">
+              <div class="stat-card">
+                <div class="stat-value">{{ whiteboardData.totalMembers || 0 }}</div>
+                <div class="stat-label">总参与人数</div>
+              </div>
+            </el-col>
+            <el-col :span="6">
+              <div class="stat-card">
+                <div class="stat-value">{{ whiteboardData.totalOperations || 0 }}</div>
+                <div class="stat-label">总操作次数</div>
+              </div>
+            </el-col>
+            <el-col :span="6">
+              <div class="stat-card">
+                <div class="stat-value">{{ whiteboardData.avgOpsPerUser || 0 }}</div>
+                <div class="stat-label">人均操作频次</div>
+              </div>
+            </el-col>
+          </el-row>
+          <div ref="wbChartRef" style="height:260px"></div>
+        </el-card>
+      </el-col>
+    </el-row>
+  </div>
+</template>
+
+<script setup>
+import { ref, onMounted, onBeforeUnmount, nextTick } from 'vue'
+import * as echarts from 'echarts'
+import { admin } from '../../api/modules'
+
+const period = ref('month')
+const drillCity = ref('')
+const whiteboardData = ref({})
+
+const heatChartRef = ref(null)
+const funnelChartRef = ref(null)
+const aiChartRef = ref(null)
+const wbChartRef = ref(null)
+
+let heatChart = null
+let funnelChart = null
+let aiChart = null
+let wbChart = null
+
+onMounted(() => {
+  nextTick(() => {
+    initCharts()
+    fetchAll()
+    window.addEventListener('resize', handleResize)
+  })
+})
+
+onBeforeUnmount(() => {
+  window.removeEventListener('resize', handleResize)
+  heatChart?.dispose()
+  funnelChart?.dispose()
+  aiChart?.dispose()
+  wbChart?.dispose()
+})
+
+function initCharts() {
+  heatChart = echarts.init(heatChartRef.value)
+  funnelChart = echarts.init(funnelChartRef.value)
+  aiChart = echarts.init(aiChartRef.value)
+  wbChart = echarts.init(wbChartRef.value)
+
+  heatChart.on('click', (params) => {
+    if (!drillCity.value && params.name) {
+      drillCity.value = params.name
+      fetchScenicHeat()
+    }
+  })
+}
+
+function handleResize() {
+  heatChart?.resize()
+  funnelChart?.resize()
+  aiChart?.resize()
+  wbChart?.resize()
+}
+
+function fetchAll() {
+  fetchScenicHeat()
+  fetchUserFunnel()
+  fetchAiPlanStats()
+  fetchWhiteboardActivity()
+}
+
+function exitDrill() {
+  drillCity.value = ''
+  fetchScenicHeat()
+}
+
+async function fetchScenicHeat() {
+  const params = { period: period.value }
+  if (drillCity.value) params.city = drillCity.value
+  const res = await admin.analytics.scenicHeat(params)
+  const data = res.data
+
+  if (drillCity.value) {
+    const ranking = data.ranking || []
+    heatChart.setOption({
+      tooltip: {
+        trigger: 'axis',
+        axisPointer: { type: 'shadow' },
+        formatter(params) {
+          const d = params[0]
+          const item = ranking[d.dataIndex]
+          return `<b>${d.name}</b><br/>
+            热度指数：${item.heat}<br/>
+            订单量：${item.orderCount}<br/>
+            评论数：${item.commentCount}<br/>
+            收藏数：${item.favoriteCount}`
+        }
+      },
+      grid: { left: '3%', right: '4%', bottom: '3%', containLabel: true },
+      xAxis: {
+        type: 'category',
+        data: ranking.map(i => i.scenicName),
+        axisLabel: { rotate: 30, fontSize: 11 }
+      },
+      yAxis: { type: 'value', name: '热度指数' },
+      series: [{
+        type: 'bar',
+        data: ranking.map(i => ({
+          value: i.heat,
+          itemStyle: { color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+            { offset: 0, color: '#ff6b6b' },
+            { offset: 1, color: '#feca57' }
+          ])}
+        })),
+        barMaxWidth: 40
+      }]
+    }, true)
+  } else {
+    const cityHeat = data.cityHeat || {}
+    const cities = Object.keys(cityHeat)
+    const values = Object.values(cityHeat)
+    heatChart.setOption({
+      tooltip: {
+        trigger: 'axis',
+        axisPointer: { type: 'shadow' },
+        formatter: '{b}: 热度 {c}<br/><span style="color:#999;font-size:11px">点击查看城市景点详情</span>'
+      },
+      grid: { left: '3%', right: '4%', bottom: '3%', containLabel: true },
+      xAxis: {
+        type: 'category',
+        data: cities,
+        axisLabel: { fontSize: 12 }
+      },
+      yAxis: { type: 'value', name: '热度指数' },
+      series: [{
+        type: 'bar',
+        data: values.map((v, i) => ({
+          value: v,
+          itemStyle: {
+            color: ['#5470c6', '#91cc75', '#fac858', '#ee6666', '#73c0de', '#3ba272', '#fc8452', '#9a60b4'][i % 8]
+          }
+        })),
+        barMaxWidth: 50,
+        label: { show: true, position: 'top', fontSize: 12 }
+      }]
+    }, true)
+  }
+}
+
+async function fetchUserFunnel() {
+  const res = await admin.analytics.userFunnel({ period: period.value })
+  const data = res.data
+  funnelChart.setOption({
+    tooltip: { trigger: 'item', formatter: '{b}: {c}' },
+    series: [{
+      type: 'funnel',
+      left: '10%',
+      width: '80%',
+      top: 20,
+      bottom: 20,
+      min: 0,
+      max: data.homepageVisits || 100,
+      minSize: '20%',
+      maxSize: '100%',
+      sort: 'descending',
+      gap: 4,
+      label: {
+        show: true,
+        position: 'inside',
+        formatter: '{b}\n{c}',
+        fontSize: 13
+      },
+      itemStyle: { borderWidth: 0 },
+      data: [
+        { value: data.homepageVisits, name: '首页访问', itemStyle: { color: '#5470c6' } },
+        { value: data.detailViews, name: '景点详情浏览', itemStyle: { color: '#91cc75' } },
+        { value: data.placeOrders, name: '下单转化', itemStyle: { color: '#fac858' } },
+        { value: data.completedOrders, name: '完成订单', itemStyle: { color: '#ee6666' } }
+      ]
+    }]
+  }, true)
+}
+
+async function fetchAiPlanStats() {
+  const res = await admin.analytics.aiPlanStats({ period: period.value })
+  const data = res.data
+  aiChart.setOption({
+    tooltip: { trigger: 'item' },
+    legend: { bottom: 0 },
+    grid: { top: 40, bottom: 80 },
+    series: [
+      {
+        type: 'pie',
+        radius: ['35%', '55%'],
+        center: ['30%', '45%'],
+        label: { formatter: '{b}\n{c}个 ({d}%)' },
+        data: [
+          { value: data.aiPlans, name: 'AI生成', itemStyle: { color: '#5470c6' } },
+          { value: data.manualPlans, name: '手动创建', itemStyle: { color: '#91cc75' } }
+        ]
+      },
+      {
+        type: 'gauge',
+        center: ['75%', '35%'],
+        radius: '40%',
+        startAngle: 200,
+        endAngle: -20,
+        min: 0,
+        max: 100,
+        pointer: { show: true, length: '60%', width: 4 },
+        axisLine: {
+          lineStyle: {
+            width: 15,
+            color: [[0.3, '#91cc75'], [0.7, '#fac858'], [1, '#ee6666']]
+          }
+        },
+        axisTick: { show: false },
+        splitLine: { show: false },
+        axisLabel: { show: false },
+        title: { offsetCenter: [0, '70%'], fontSize: 12, color: '#666' },
+        detail: { offsetCenter: [0, '45%'], fontSize: 18, fontWeight: 'bold', formatter: '{value}%' },
+        data: [{ value: data.aiSatisfactionRate, name: 'AI满意度(保存率)' }]
+      },
+      {
+        type: 'gauge',
+        center: ['75%', '78%'],
+        radius: '28%',
+        startAngle: 200,
+        endAngle: -20,
+        min: 0,
+        max: 100,
+        pointer: { show: true, length: '60%', width: 3 },
+        axisLine: {
+          lineStyle: {
+            width: 10,
+            color: [[0.3, '#91cc75'], [0.6, '#fac858'], [1, '#ee6666']]
+          }
+        },
+        axisTick: { show: false },
+        splitLine: { show: false },
+        axisLabel: { show: false },
+        title: { offsetCenter: [0, '75%'], fontSize: 11, color: '#666' },
+        detail: { offsetCenter: [0, '45%'], fontSize: 14, fontWeight: 'bold', formatter: '{value}%' },
+        data: [{ value: data.budgetOverrunRate, name: '预算超支率' }]
+      }
+    ]
+  }, true)
+}
+
+async function fetchWhiteboardActivity() {
+  const res = await admin.analytics.whiteboardActivity({ period: period.value })
+  const data = res.data
+  whiteboardData.value = data
+
+  const dailyTrend = data.dailyTrend || {}
+  const dates = Object.keys(dailyTrend).sort()
+  const values = dates.map(d => dailyTrend[d])
+
+  wbChart.setOption({
+    tooltip: { trigger: 'axis' },
+    grid: { left: '3%', right: '4%', bottom: '3%', containLabel: true },
+    xAxis: {
+      type: 'category',
+      data: dates.map(d => d.substring(5)),
+      axisLabel: { fontSize: 11 }
+    },
+    yAxis: { type: 'value', name: '操作次数' },
+    series: [{
+      type: 'line',
+      data: values,
+      smooth: true,
+      areaStyle: {
+        color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+          { offset: 0, color: 'rgba(84,112,198,0.4)' },
+          { offset: 1, color: 'rgba(84,112,198,0.05)' }
+        ])
+      },
+      lineStyle: { width: 2, color: '#5470c6' },
+      itemStyle: { color: '#5470c6' }
+    }]
+  }, true)
+}
+</script>
+
+<style scoped>
+.data-board {
+  padding: 0;
+}
+.board-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+.board-header h2 {
+  margin: 0;
+  font-size: 20px;
+}
+.card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.stat-card {
+  text-align: center;
+  padding: 12px 0;
+  background: linear-gradient(135deg, #f5f7fa 0%, #eef2f7 100%);
+  border-radius: 8px;
+}
+.stat-value {
+  font-size: 28px;
+  font-weight: 700;
+  color: #409eff;
+}
+.stat-label {
+  font-size: 12px;
+  color: #999;
+  margin-top: 4px;
+}
+</style>

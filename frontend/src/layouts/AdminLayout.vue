@@ -4,6 +4,7 @@
       <div style="padding:18px 16px; font-size:18px; font-weight:700; border-bottom:1px solid #1f2d3d">🛠 旅游助手后台</div>
       <el-menu :default-active="$route.path" router background-color="#001529" text-color="#fff" active-text-color="#67d8ef">
         <el-menu-item index="/admin/dashboard">系统首页</el-menu-item>
+        <el-menu-item index="/admin/data-board">数据大盘</el-menu-item>
         <el-sub-menu index="g-system">
           <template #title>系统管理</template>
           <el-menu-item index="/admin/users">用户管理</el-menu-item>

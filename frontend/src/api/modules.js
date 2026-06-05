@@ -123,5 +123,11 @@ export const admin = {
   room: {
     list: (params) => http.get('/admin/room/list', { params }),
     dissolve: (id) => http.post(`/admin/room/dissolve/${id}`)
+  },
+  analytics: {
+    scenicHeat: (params) => http.get('/admin/analytics/scenic-heat', { params }),
+    userFunnel: (params) => http.get('/admin/analytics/user-funnel', { params }),
+    aiPlanStats: (params) => http.get('/admin/analytics/ai-plan-stats', { params }),
+    whiteboardActivity: (params) => http.get('/admin/analytics/whiteboard-activity', { params })
   }
 }

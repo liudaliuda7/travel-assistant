@@ -50,6 +50,7 @@ const routes = [
     children: [
       { path: '', redirect: '/admin/dashboard' },
       { path: 'dashboard', component: () => import('../views/admin/Dashboard.vue') },
+      { path: 'data-board', component: () => import('../views/admin/DataBoard.vue') },
       { path: 'users', component: () => import('../views/admin/Users.vue') },
       { path: 'scenic-types', component: () => import('../views/admin/ScenicTypes.vue') },
       { path: 'scenics', component: () => import('../views/admin/Scenics.vue') },
