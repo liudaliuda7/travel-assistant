@@ -168,7 +168,10 @@ function initMap() {
   map = new window.AMap.Map('amap-container', {
     zoom: 11,
     center: [116.397428, 39.90923],
-    mapStyle: 'amap://styles/fresh'
+    mapStyle: 'amap://styles/fresh',
+    scrollWheel: true,
+    dragEnable: true,
+    zoomEnable: true
   })
   infoWindow = new window.AMap.InfoWindow({ offset: new window.AMap.Pixel(0, -30) })
 }
@@ -208,6 +211,9 @@ function addSpotMarkers() {
     })
 
     marker.on('click', () => {
+      const pos = marker.getPosition()
+      map.setCenter(pos)
+      map.setZoom(Math.max(map.getZoom(), 13))
       infoWindow.setContent(`
         <div style="padding:8px;min-width:160px">
           <div style="font-weight:700;margin-bottom:4px">${spot.name}</div>
@@ -218,7 +224,7 @@ function addSpotMarkers() {
           </div>
         </div>
       `)
-      infoWindow.open(map, marker.getPosition())
+      infoWindow.open(map, pos)
     })
 
     map.add(marker)
@@ -287,6 +293,9 @@ function drawRoute() {
     })
 
     marker.on('click', () => {
+      const pos = marker.getPosition()
+      map.setCenter(pos)
+      map.setZoom(Math.max(map.getZoom(), 13))
       const timeInfo = node.arriveTime ? `<div>预计到达：${node.arriveTime}</div>` : ''
       const distInfo = node.distanceToNext ? `<div>到下一站：${node.distanceToNext}km · ${node.durationToNext}分钟</div>` : ''
       infoWindow.setContent(`
@@ -299,7 +308,7 @@ function drawRoute() {
           </div>
         </div>
       `)
-      infoWindow.open(map, marker.getPosition())
+      infoWindow.open(map, pos)
     })
 
     map.add(marker)
@@ -369,18 +378,19 @@ function formatDuration(minutes) {
 
 .map-layout {
   display: flex;
-  gap: 16px;
+  gap: 20px;
   height: calc(100vh - 180px);
   min-height: 600px;
 }
 
 .left-panel {
-  width: 360px;
+  width: 380px;
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
   gap: 16px;
   overflow-y: auto;
+  padding-right: 4px;
 }
 
 .right-panel {
@@ -394,10 +404,20 @@ function formatDuration(minutes) {
 .map-container {
   width: 100%;
   height: 100%;
+  min-height: 500px;
 }
 
 .panel-card {
-  border-radius: 8px;
+  border-radius: 10px;
+  padding: 4px;
+}
+
+.panel-card :deep(.el-card__body) {
+  padding: 16px 18px;
+}
+
+.panel-card :deep(.el-card__header) {
+  padding: 14px 18px;
 }
 
 .panel-header {
@@ -408,23 +428,31 @@ function formatDuration(minutes) {
 }
 
 .spot-list {
-  max-height: 350px;
+  max-height: 480px;
   overflow-y: auto;
+  padding: 4px 0;
 }
 
 .spot-item {
   display: flex;
   align-items: center;
-  padding: 10px;
-  border-radius: 8px;
+  padding: 14px 12px;
+  margin-bottom: 8px;
+  border-radius: 10px;
   cursor: pointer;
   transition: all 0.2s;
   position: relative;
-  gap: 10px;
+  gap: 12px;
+  border: 1px solid transparent;
+}
+
+.spot-item:last-child {
+  margin-bottom: 0;
 }
 
 .spot-item:hover {
   background: #f5f7fa;
+  border-color: #ebeef5;
 }
 
 .spot-item.selected {
@@ -433,9 +461,9 @@ function formatDuration(minutes) {
 }
 
 .spot-thumb {
-  width: 56px;
-  height: 56px;
-  border-radius: 6px;
+  width: 60px;
+  height: 60px;
+  border-radius: 8px;
   object-fit: cover;
   flex-shrink: 0;
 }
@@ -448,7 +476,7 @@ function formatDuration(minutes) {
 .spot-name {
   font-weight: 600;
   font-size: 14px;
-  margin-bottom: 4px;
+  margin-bottom: 6px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -457,8 +485,8 @@ function formatDuration(minutes) {
 .spot-meta {
   display: flex;
   align-items: center;
-  gap: 6px;
-  margin-bottom: 2px;
+  gap: 8px;
+  margin-bottom: 4px;
 }
 
 .spot-rating {
@@ -473,11 +501,11 @@ function formatDuration(minutes) {
 
 .check-icon {
   color: #409EFF;
-  font-size: 20px;
+  font-size: 22px;
 }
 
 .panel-actions {
-  padding-top: 12px;
+  padding-top: 16px;
   text-align: center;
 }
 
@@ -488,10 +516,10 @@ function formatDuration(minutes) {
 .route-stats {
   display: flex;
   gap: 16px;
-  padding: 12px;
+  padding: 14px;
   background: #f5f7fa;
-  border-radius: 8px;
-  margin-bottom: 12px;
+  border-radius: 10px;
+  margin-bottom: 14px;
 }
 
 .stat-item {
@@ -513,23 +541,31 @@ function formatDuration(minutes) {
 }
 
 .route-order-list {
-  max-height: 300px;
+  max-height: 320px;
   overflow-y: auto;
+  padding: 4px 0;
 }
 
 .route-order-item {
   display: flex;
   align-items: center;
-  padding: 10px;
-  border-radius: 6px;
-  gap: 10px;
+  padding: 14px 12px;
+  margin-bottom: 8px;
+  border-radius: 8px;
+  gap: 12px;
   cursor: grab;
   transition: all 0.2s;
-  border: 1px solid transparent;
+  border: 1px solid #f0f0f0;
+  background: #fafafa;
+}
+
+.route-order-item:last-child {
+  margin-bottom: 0;
 }
 
 .route-order-item:hover {
   background: #f5f7fa;
+  border-color: #e0e0e0;
 }
 
 .route-order-item.drag-over {
@@ -538,8 +574,8 @@ function formatDuration(minutes) {
 }
 
 .order-number {
-  width: 28px;
-  height: 28px;
+  width: 30px;
+  height: 30px;
   border-radius: 50%;
   background: #409EFF;
   color: white;
@@ -563,12 +599,13 @@ function formatDuration(minutes) {
 .order-meta {
   font-size: 12px;
   color: #909399;
-  margin-top: 2px;
+  margin-top: 4px;
 }
 
 .drag-handle {
   color: #c0c4cc;
   cursor: grab;
+  font-size: 18px;
 }
 
 .map-legend {
@@ -576,18 +613,18 @@ function formatDuration(minutes) {
   bottom: 16px;
   left: 16px;
   background: white;
-  padding: 8px 16px;
-  border-radius: 6px;
+  padding: 10px 18px;
+  border-radius: 8px;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
   display: flex;
-  gap: 16px;
-  font-size: 12px;
+  gap: 18px;
+  font-size: 13px;
 }
 
 .legend-item {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
 }
 
 .legend-dot {
