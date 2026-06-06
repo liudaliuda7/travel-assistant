@@ -7,82 +7,91 @@
       <div class="left-panel">
         <el-card class="panel-card">
           <template #header>
-            <div class="panel-header">
+            <div class="panel-header clickable" @click="panelSpotExpanded = !panelSpotExpanded">
               <span>选择景点</span>
-              <el-select v-model="selectedCity" placeholder="选择城市" size="small" @change="loadSpots">
-                <el-option v-for="c in cities" :key="c" :label="c" :value="c" />
-              </el-select>
+              <el-icon class="collapse-arrow" :class="{ collapsed: !panelSpotExpanded }"><ArrowUp /></el-icon>
             </div>
           </template>
 
-          <div class="spot-list">
-            <div
-              v-for="spot in availableSpots"
-              :key="spot.id"
-              class="spot-item"
-              :class="{ selected: isSelected(spot.id) }"
-              @click="toggleSpot(spot)"
-            >
-              <img :src="spot.cover" class="spot-thumb" />
-              <div class="spot-info">
-                <div class="spot-name">{{ spot.name }}</div>
-                <div class="spot-meta">
-                  <el-tag size="small" type="info">{{ spot.level || '景区' }}</el-tag>
-                  <span class="spot-rating">★ {{ spot.rating }}</span>
-                </div>
-                <div class="spot-time">{{ spot.openTime }}</div>
-              </div>
-              <el-icon v-if="isSelected(spot.id)" class="check-icon"><CircleCheckFilled /></el-icon>
-            </div>
-          </div>
+          <div v-show="panelSpotExpanded" class="panel-body">
+            <el-select v-model="selectedCity" placeholder="选择城市" @change="loadSpots" style="width:100%;margin-bottom:12px">
+              <el-option v-for="c in cities" :key="c" :label="c" :value="c" />
+            </el-select>
 
-          <div class="panel-actions">
-            <el-button type="primary" :disabled="selectedSpots.length < 2" @click="optimizeRoute" :loading="optimizing">
-              智能优化路线 ({{ selectedSpots.length }})
-            </el-button>
+            <div class="spot-list">
+              <div
+                v-for="spot in availableSpots"
+                :key="spot.id"
+                class="spot-item"
+                :class="{ selected: isSelected(spot.id) }"
+                @click="toggleSpot(spot)"
+              >
+                <img :src="spot.cover" class="spot-thumb" />
+                <div class="spot-info">
+                  <div class="spot-name">{{ spot.name }}</div>
+                  <div class="spot-meta">
+                    <el-tag size="small" type="info">{{ spot.level || '景区' }}</el-tag>
+                    <span class="spot-rating">★ {{ spot.rating }}</span>
+                  </div>
+                  <div class="spot-time">{{ spot.openTime }}</div>
+                </div>
+                <el-icon v-if="isSelected(spot.id)" class="check-icon"><CircleCheckFilled /></el-icon>
+              </div>
+            </div>
+
+            <div class="panel-actions">
+              <el-button type="primary" :disabled="selectedSpots.length < 2" @click="optimizeRoute" :loading="optimizing">
+                智能优化路线 ({{ selectedSpots.length }})
+              </el-button>
+            </div>
           </div>
         </el-card>
 
         <!-- Optimized Route Order (Draggable) -->
         <el-card v-if="routeResult" class="panel-card route-order-card">
           <template #header>
-            <div class="panel-header">
+            <div class="panel-header clickable" @click="panelRouteExpanded = !panelRouteExpanded">
               <span>路线顺序</span>
-              <el-tag type="success" size="small">可拖拽调整</el-tag>
+              <div style="display:flex;align-items:center;gap:8px">
+                <el-tag type="success" size="small">可拖拽调整</el-tag>
+                <el-icon class="collapse-arrow" :class="{ collapsed: !panelRouteExpanded }"><ArrowUp /></el-icon>
+              </div>
             </div>
           </template>
 
-          <div class="route-stats">
-            <div class="stat-item">
-              <span class="stat-label">总距离</span>
-              <span class="stat-value">{{ routeResult.totalDistance }} km</span>
-            </div>
-            <div class="stat-item">
-              <span class="stat-label">预计耗时</span>
-              <span class="stat-value">{{ formatDuration(routeResult.totalDuration) }}</span>
-            </div>
-          </div>
-
-          <div class="route-order-list" ref="sortableRef">
-            <div
-              v-for="(node, idx) in routeResult.route"
-              :key="node.spotId"
-              class="route-order-item"
-              draggable="true"
-              @dragstart="onDragStart(idx, $event)"
-              @dragover.prevent="onDragOver(idx, $event)"
-              @drop="onDrop(idx)"
-              @dragend="onDragEnd"
-              :class="{ 'drag-over': dragOverIdx === idx }"
-            >
-              <div class="order-number">{{ idx + 1 }}</div>
-              <div class="order-info">
-                <div class="order-name">{{ node.name }}</div>
-                <div class="order-meta" v-if="node.distanceToNext">
-                  → {{ node.distanceToNext }}km · {{ node.durationToNext }}分钟
-                </div>
+          <div v-show="panelRouteExpanded">
+            <div class="route-stats">
+              <div class="stat-item">
+                <span class="stat-label">总距离</span>
+                <span class="stat-value">{{ routeResult.totalDistance }} km</span>
               </div>
-              <el-icon class="drag-handle"><Rank /></el-icon>
+              <div class="stat-item">
+                <span class="stat-label">预计耗时</span>
+                <span class="stat-value">{{ formatDuration(routeResult.totalDuration) }}</span>
+              </div>
+            </div>
+
+            <div class="route-order-list" ref="sortableRef">
+              <div
+                v-for="(node, idx) in routeResult.route"
+                :key="node.spotId"
+                class="route-order-item"
+                draggable="true"
+                @dragstart="onDragStart(idx, $event)"
+                @dragover.prevent="onDragOver(idx, $event)"
+                @drop="onDrop(idx)"
+                @dragend="onDragEnd"
+                :class="{ 'drag-over': dragOverIdx === idx }"
+              >
+                <div class="order-number">{{ idx + 1 }}</div>
+                <div class="order-info">
+                  <div class="order-name">{{ node.name }}</div>
+                  <div class="order-meta" v-if="node.distanceToNext">
+                    → {{ node.distanceToNext }}km · {{ node.durationToNext }}分钟
+                  </div>
+                </div>
+                <el-icon class="drag-handle"><Rank /></el-icon>
+              </div>
             </div>
           </div>
         </el-card>
@@ -105,7 +114,7 @@
 import { ref, onMounted, onUnmounted, nextTick, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { CircleCheckFilled, Rank } from '@element-plus/icons-vue'
+import { CircleCheckFilled, Rank, ArrowUp } from '@element-plus/icons-vue'
 import { routeOptimize } from '../../api/modules'
 
 const route = useRoute()
@@ -117,6 +126,8 @@ const routeResult = ref(null)
 const optimizing = ref(false)
 const dragIdx = ref(-1)
 const dragOverIdx = ref(-1)
+const panelSpotExpanded = ref(true)
+const panelRouteExpanded = ref(true)
 
 let map = null
 let markers = []
@@ -263,6 +274,8 @@ async function optimizeRoute() {
     const res = await routeOptimize.optimize({ spotIds, startTime: '08:00' })
     routeResult.value = res.data
     drawRoute()
+    panelSpotExpanded.value = false
+    panelRouteExpanded.value = true
     ElMessage.success('路线优化完成')
   } catch (e) {
     ElMessage.error('路线优化失败')
@@ -379,12 +392,13 @@ function formatDuration(minutes) {
 .map-layout {
   display: flex;
   gap: 20px;
-  height: calc(100vh - 180px);
+  height: calc(100vh - 140px);
   min-height: 600px;
 }
 
 .left-panel {
   width: 380px;
+  height: calc(100vh - 140px);
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
@@ -427,8 +441,32 @@ function formatDuration(minutes) {
   font-weight: 700;
 }
 
+.panel-header.clickable {
+  cursor: pointer;
+  user-select: none;
+}
+
+.panel-header.clickable:hover {
+  color: #409EFF;
+}
+
+.collapse-arrow {
+  transition: transform 0.3s;
+  color: #909399;
+  font-size: 16px;
+}
+
+.collapse-arrow.collapsed {
+  transform: rotate(180deg);
+}
+
+.panel-body {
+  display: flex;
+  flex-direction: column;
+}
+
 .spot-list {
-  max-height: 480px;
+  flex: 1;
   overflow-y: auto;
   padding: 4px 0;
 }

@@ -90,7 +90,7 @@
           </template>
           <el-row :gutter="16" style="margin-bottom:16px">
             <el-col :span="16">
-              <div id="route-heatmap-container" style="height:400px;border-radius:8px;overflow:hidden"></div>
+              <div id="route-heatmap-container" style="height:400px;border-radius:8px;overflow:auto"></div>
             </el-col>
             <el-col :span="8">
               <div class="heatmap-sidebar">
@@ -463,6 +463,10 @@ async function fetchRouteHeatmap() {
         content: point.name,
         offset: new window.AMap.Pixel(0, 5),
         direction: 'bottom'
+      })
+      marker.on('click', () => {
+        routeHeatmapMap.setCenter(marker.getPosition())
+        routeHeatmapMap.setZoom(13)
       })
       routeHeatmapMap.add(marker)
     })
