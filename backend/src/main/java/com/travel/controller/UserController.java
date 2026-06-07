@@ -8,6 +8,7 @@ import com.travel.common.CurrentUserHolder;
 import com.travel.common.Result;
 import com.travel.entity.*;
 import com.travel.mapper.*;
+import com.travel.service.RecommendationService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
@@ -33,6 +34,7 @@ public class UserController {
     @Autowired private TravelNoteMapper travelNoteMapper;
     @Autowired private NoteLikeMapper noteLikeMapper;
     @Autowired private ScenicCommentMapper scenicCommentMapper;
+    @Autowired private RecommendationService recommendationService;
 
     // ---------- Ticket order ----------
     @PostMapping("/ticket/book")
@@ -56,6 +58,7 @@ public class UserController {
         o.setContactPhone(body.getContactPhone() == null ? me.getPhone() : body.getContactPhone());
         o.setStatus("PAID");
         ticketOrderMapper.insert(o);
+        recommendationService.recordBehavior(me.getId(), "ORDER", "SCENIC", s.getId(), s.getCity());
         return Result.success(o);
     }
 
@@ -102,6 +105,7 @@ public class UserController {
         o.setContactPhone(body.getContactPhone() == null ? me.getPhone() : body.getContactPhone());
         o.setStatus("PAID");
         hotelOrderMapper.insert(o);
+        recommendationService.recordBehavior(me.getId(), "ORDER", "HOTEL", h.getId(), h.getCity());
         return Result.success(o);
     }
 
@@ -162,6 +166,13 @@ public class UserController {
             }
             favoriteMapper.insert(f);
             res.put("favorited", true);
+            String city = null;
+            switch (type) {
+                case "SCENIC": { ScenicSpot ss = scenicSpotMapper.selectById(tid); if (ss != null) city = ss.getCity(); break; }
+                case "HOTEL": { Hotel hh = hotelMapper.selectById(tid); if (hh != null) city = hh.getCity(); break; }
+                default: break;
+            }
+            recommendationService.recordBehavior(me.getId(), "FAVORITE", type, tid, city);
         }
         return Result.success(res);
     }

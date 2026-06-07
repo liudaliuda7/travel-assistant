@@ -281,3 +281,48 @@ CREATE TABLE whiteboard_item (
   create_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   update_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
+
+DROP TABLE IF EXISTS user_behavior_log;
+CREATE TABLE user_behavior_log (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  user_id BIGINT NOT NULL,
+  action_type VARCHAR(16) NOT NULL,
+  target_type VARCHAR(16) NOT NULL,
+  target_id BIGINT NOT NULL,
+  city VARCHAR(64),
+  create_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+DROP TABLE IF EXISTS user_profile_tag;
+CREATE TABLE user_profile_tag (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  user_id BIGINT NOT NULL UNIQUE,
+  city_preference VARCHAR(500),
+  type_preference VARCHAR(500),
+  budget_level VARCHAR(16),
+  avg_budget DECIMAL(10,2),
+  travel_style VARCHAR(64),
+  update_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+DROP TABLE IF EXISTS recommendation_cache;
+CREATE TABLE recommendation_cache (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  user_id BIGINT NOT NULL,
+  rec_type VARCHAR(16) NOT NULL,
+  item_list CLOB,
+  score_list VARCHAR(1000),
+  algorithm VARCHAR(32),
+  expire_time TIMESTAMP,
+  create_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+DROP TABLE IF EXISTS recommendation_feedback;
+CREATE TABLE recommendation_feedback (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  user_id BIGINT NOT NULL,
+  target_type VARCHAR(16) NOT NULL,
+  target_id BIGINT NOT NULL,
+  feedback_type VARCHAR(16) DEFAULT 'DISLIKE',
+  create_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);

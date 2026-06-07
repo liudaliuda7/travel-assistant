@@ -59,6 +59,14 @@ export const ai = {
   generatePlan: (data) => http.post('/ai/generate-plan', data)
 }
 
+export const recommend = {
+  list: (params) => http.get('/user/recommend/list', { params }),
+  dislike: (data) => http.post('/user/recommend/dislike', data),
+  profile: () => http.get('/user/recommend/profile'),
+  refresh: (params) => http.post('/user/recommend/refresh', null, { params }),
+  hot: (params) => http.get('/public/recommend/hot', { params })
+}
+
 export const room = {
   create: (data) => http.post('/user/room/create', data),
   join: (data) => http.post('/user/room/join', data),
@@ -135,6 +143,8 @@ export const admin = {
     userFunnel: (params) => http.get('/admin/analytics/user-funnel', { params }),
     aiPlanStats: (params) => http.get('/admin/analytics/ai-plan-stats', { params }),
     whiteboardActivity: (params) => http.get('/admin/analytics/whiteboard-activity', { params }),
-    routeHeatmap: (params) => http.get('/admin/analytics/route-heatmap', { params })
+    routeHeatmap: (params) => http.get('/admin/analytics/route-heatmap', { params }),
+    recommendStats: (params) => http.get('/admin/analytics/recommend-stats', { params }),
+    userProfiles: () => http.get('/admin/analytics/user-profiles')
   }
 }

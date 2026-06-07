@@ -67,6 +67,7 @@ const routes = [
       { path: 'hotel-orders', component: () => import('../views/admin/HotelOrders.vue') },
       { path: 'plans', component: () => import('../views/admin/Plans.vue') },
       { path: 'rooms', component: () => import('../views/admin/Rooms.vue') },
+      { path: 'recommend', component: () => import('../views/admin/RecommendManage.vue') },
       { path: 'profile', component: () => import('../views/admin/AdminProfile.vue') }
     ]
   },

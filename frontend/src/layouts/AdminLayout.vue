@@ -36,6 +36,10 @@
           <el-menu-item index="/admin/foods">地方美食</el-menu-item>
         </el-sub-menu>
         <el-menu-item index="/admin/news">新闻资讯</el-menu-item>
+        <el-sub-menu index="g-recommend">
+          <template #title>推荐管理</template>
+          <el-menu-item index="/admin/recommend">推荐分析</el-menu-item>
+        </el-sub-menu>
       </el-menu>
     </el-aside>
     <el-container>

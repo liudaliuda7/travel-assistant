@@ -29,6 +29,10 @@ public class AnalyticsController {
     @Autowired private PlanningRoomMemberMapper planningRoomMemberMapper;
     @Autowired private HotelOrderMapper hotelOrderMapper;
     @Autowired private RouteOptimizationLogMapper routeOptimizationLogMapper;
+    @Autowired private UserBehaviorLogMapper behaviorLogMapper;
+    @Autowired private UserProfileTagMapper profileTagMapper;
+    @Autowired private RecommendationFeedbackMapper feedbackMapper;
+    @Autowired private RecommendationCacheMapper cacheMapper;
 
     @GetMapping("/scenic-heat")
     public Result<Map<String, Object>> scenicHeat(
@@ -309,5 +313,97 @@ public class AnalyticsController {
             default:
                 return today.minusMonths(1).atStartOfDay();
         }
+    }
+
+    @GetMapping("/recommend-stats")
+    public Result<Map<String, Object>> recommendStats(@RequestParam(defaultValue = "month") String period) {
+        LocalDateTime start = calcStart(period);
+
+        long totalBehaviors = behaviorLogMapper.selectCount(
+                new QueryWrapper<UserBehaviorLog>().ge("create_time", start));
+        long viewCount = behaviorLogMapper.selectCount(
+                new QueryWrapper<UserBehaviorLog>().eq("action_type", "VIEW").ge("create_time", start));
+        long favoriteCount = behaviorLogMapper.selectCount(
+                new QueryWrapper<UserBehaviorLog>().eq("action_type", "FAVORITE").ge("create_time", start));
+        long orderCount = behaviorLogMapper.selectCount(
+                new QueryWrapper<UserBehaviorLog>().eq("action_type", "ORDER").ge("create_time", start));
+        long dislikeCount = feedbackMapper.selectCount(
+                new QueryWrapper<RecommendationFeedback>().ge("create_time", start));
+
+        double clickRate = totalBehaviors > 0 ?
+                BigDecimal.valueOf(viewCount * 100.0 / totalBehaviors).setScale(1, RoundingMode.HALF_UP).doubleValue() : 0;
+        double conversionRate = viewCount > 0 ?
+                BigDecimal.valueOf(orderCount * 100.0 / viewCount).setScale(1, RoundingMode.HALF_UP).doubleValue() : 0;
+        double favoriteRate = viewCount > 0 ?
+                BigDecimal.valueOf(favoriteCount * 100.0 / viewCount).setScale(1, RoundingMode.HALF_UP).doubleValue() : 0;
+
+        long cachedRecs = cacheMapper.selectCount(
+                new QueryWrapper<RecommendationCache>().ge("create_time", start));
+
+        List<UserBehaviorLog> logs = behaviorLogMapper.selectList(
+                new QueryWrapper<UserBehaviorLog>().ge("create_time", start));
+        Map<String, Long> dailyViews = logs.stream()
+                .filter(l -> l.getCreateTime() != null && "VIEW".equals(l.getActionType()))
+                .collect(Collectors.groupingBy(
+                        l -> l.getCreateTime().toLocalDate().toString(),
+                        TreeMap::new,
+                        Collectors.counting()));
+        Map<String, Long> dailyOrders = logs.stream()
+                .filter(l -> l.getCreateTime() != null && "ORDER".equals(l.getActionType()))
+                .collect(Collectors.groupingBy(
+                        l -> l.getCreateTime().toLocalDate().toString(),
+                        TreeMap::new,
+                        Collectors.counting()));
+
+        Map<String, Object> result = new HashMap<>();
+        result.put("totalBehaviors", totalBehaviors);
+        result.put("viewCount", viewCount);
+        result.put("favoriteCount", favoriteCount);
+        result.put("orderCount", orderCount);
+        result.put("dislikeCount", dislikeCount);
+        result.put("clickRate", clickRate);
+        result.put("conversionRate", conversionRate);
+        result.put("favoriteRate", favoriteRate);
+        result.put("cachedRecommendations", cachedRecs);
+        result.put("dailyViews", dailyViews);
+        result.put("dailyOrders", dailyOrders);
+
+        return Result.success(result);
+    }
+
+    @GetMapping("/user-profiles")
+    public Result<Map<String, Object>> userProfiles() {
+        List<UserProfileTag> profiles = profileTagMapper.selectList(null);
+
+        Map<String, Integer> budgetDist = new HashMap<>();
+        Map<String, Integer> styleDist = new HashMap<>();
+        Map<String, Integer> cityDist = new HashMap<>();
+
+        com.fasterxml.jackson.databind.ObjectMapper om = new com.fasterxml.jackson.databind.ObjectMapper();
+
+        for (UserProfileTag p : profiles) {
+            budgetDist.merge(p.getBudgetLevel() != null ? p.getBudgetLevel() : "UNKNOWN", 1, Integer::sum);
+            styleDist.merge(p.getTravelStyle() != null ? p.getTravelStyle() : "未知", 1, Integer::sum);
+
+            if (p.getCityPreference() != null && !p.getCityPreference().isEmpty()) {
+                try {
+                    Map<String, Double> cities = om.readValue(p.getCityPreference(),
+                            new com.fasterxml.jackson.core.type.TypeReference<Map<String, Double>>() {});
+                    for (Map.Entry<String, Double> entry : cities.entrySet()) {
+                        if (entry.getValue() > 0.3) {
+                            cityDist.merge(entry.getKey(), 1, Integer::sum);
+                        }
+                    }
+                } catch (Exception ignored) {}
+            }
+        }
+
+        Map<String, Object> result = new HashMap<>();
+        result.put("totalProfiles", profiles.size());
+        result.put("budgetDistribution", budgetDist);
+        result.put("styleDistribution", styleDist);
+        result.put("cityDistribution", cityDist);
+
+        return Result.success(result);
     }
 }

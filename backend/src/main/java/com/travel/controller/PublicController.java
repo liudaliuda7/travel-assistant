@@ -2,9 +2,11 @@ package com.travel.controller;
 
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.travel.common.CurrentUserHolder;
 import com.travel.common.Result;
 import com.travel.entity.*;
 import com.travel.mapper.*;
+import com.travel.service.RecommendationService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
@@ -29,6 +31,7 @@ public class PublicController {
     @Autowired private SysUserMapper userMapper;
     @Autowired private TravelNoteMapper travelNoteMapper;
     @Autowired private ScenicCommentMapper scenicCommentMapper;
+    @Autowired private RecommendationService recommendationService;
 
     // Scenic
     @GetMapping("/scenic/types")
@@ -63,6 +66,12 @@ public class PublicController {
                 ScenicType t = scenicTypeMapper.selectById(s.getTypeId());
                 if (t != null) s.setTypeName(t.getName());
             }
+            try {
+                SysUser me = CurrentUserHolder.get();
+                if (me != null) {
+                    recommendationService.recordBehavior(me.getId(), "VIEW", "SCENIC", id, s.getCity());
+                }
+            } catch (Exception ignored) {}
         }
         return Result.success(s);
     }
@@ -93,7 +102,16 @@ public class PublicController {
 
     @GetMapping("/hotel/{id}")
     public Result<Hotel> hotelDetail(@PathVariable Long id) {
-        return Result.success(hotelMapper.selectById(id));
+        Hotel h = hotelMapper.selectById(id);
+        if (h != null) {
+            try {
+                SysUser me = CurrentUserHolder.get();
+                if (me != null) {
+                    recommendationService.recordBehavior(me.getId(), "VIEW", "HOTEL", id, h.getCity());
+                }
+            } catch (Exception ignored) {}
+        }
+        return Result.success(h);
     }
 
     // Route
@@ -316,5 +334,11 @@ public class PublicController {
         stats.put("count", count);
         stats.put("avgRating", avg);
         return Result.success(stats);
+    }
+
+    @GetMapping("/recommend/hot")
+    public Result<List<Map<String, Object>>> hotRecommendations(
+            @RequestParam(defaultValue = "10") int limit) {
+        return Result.success(recommendationService.getHotRecommendations(limit));
     }
 }
