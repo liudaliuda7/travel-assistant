@@ -9,6 +9,7 @@
           <template #title>系统管理</template>
           <el-menu-item index="/admin/users">用户管理</el-menu-item>
           <el-menu-item index="/admin/rooms">房间管理</el-menu-item>
+          <el-menu-item index="/admin/notifications">通知管理</el-menu-item>
           <el-menu-item index="/admin/profile">个人中心</el-menu-item>
         </el-sub-menu>
         <el-sub-menu index="g-scenic">

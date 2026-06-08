@@ -18,6 +18,9 @@
         </nav>
         <div class="user-area">
           <template v-if="store.isLogin">
+            <el-badge :value="notifStore.unreadCount" :hidden="notifStore.unreadCount === 0" :max="99" class="notif-badge">
+              <el-icon :size="20" style="cursor:pointer" @click="$router.push('/front/me/notifications')"><Bell /></el-icon>
+            </el-badge>
             <el-dropdown>
               <span style="cursor:pointer">
                 {{ store.user.nickname || store.user.username }} <el-icon><arrow-down /></el-icon>
@@ -53,12 +56,41 @@
 </template>
 
 <script setup>
+import { onMounted, watch } from 'vue'
 import { useUserStore } from '../store/user'
+import { useNotificationStore } from '../store/notification'
 import { useRouter } from 'vue-router'
 const store = useUserStore()
+const notifStore = useNotificationStore()
 const router = useRouter()
+
+onMounted(() => {
+  if (store.isLogin) {
+    notifStore.fetchUnreadCount()
+    notifStore.connectWebSocket(store.token, store.user.id)
+  }
+})
+
+watch(() => store.isLogin, (val) => {
+  if (val) {
+    notifStore.fetchUnreadCount()
+    notifStore.connectWebSocket(store.token, store.user.id)
+  } else {
+    notifStore.disconnectWebSocket()
+  }
+})
+
 async function logout() {
+  notifStore.disconnectWebSocket()
   await store.logout()
   router.push('/front/home')
 }
 </script>
+
+<style scoped>
+.notif-badge {
+  margin-right: 16px;
+  display: inline-flex;
+  align-items: center;
+}
+</style>

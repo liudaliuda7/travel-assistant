@@ -31,6 +31,7 @@ public class PublicController {
     @Autowired private SysUserMapper userMapper;
     @Autowired private TravelNoteMapper travelNoteMapper;
     @Autowired private ScenicCommentMapper scenicCommentMapper;
+    @Autowired private NoteCommentMapper noteCommentMapper;
     @Autowired private RecommendationService recommendationService;
 
     // Scenic
@@ -264,6 +265,26 @@ public class PublicController {
             }
         }
         return Result.success(n);
+    }
+
+    @GetMapping("/note/{id}/comments")
+    public Result<Page<NoteComment>> noteComments(@PathVariable Long id,
+                                                   @RequestParam(defaultValue = "1") long page,
+                                                   @RequestParam(defaultValue = "20") long size) {
+        Page<NoteComment> p = noteCommentMapper.selectPage(new Page<>(page, size),
+                new QueryWrapper<NoteComment>().eq("note_id", id).orderByDesc("create_time"));
+        for (NoteComment nc : p.getRecords()) {
+            SysUser u = userMapper.selectById(nc.getUserId());
+            if (u != null) {
+                nc.setNickname(u.getNickname());
+                nc.setAvatar(u.getAvatar());
+            }
+            if (nc.getReplyToUserId() != null) {
+                SysUser ru = userMapper.selectById(nc.getReplyToUserId());
+                if (ru != null) nc.setReplyToNickname(ru.getNickname());
+            }
+        }
+        return Result.success(p);
     }
 
     private void attachNoteUser(List<TravelNote> list) {

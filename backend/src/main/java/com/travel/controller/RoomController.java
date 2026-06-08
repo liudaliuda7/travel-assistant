@@ -10,6 +10,7 @@ import com.travel.entity.SysUser;
 import com.travel.mapper.PlanningRoomMapper;
 import com.travel.mapper.PlanningRoomMemberMapper;
 import com.travel.mapper.SysUserMapper;
+import com.travel.service.NotificationService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.web.bind.annotation.*;
@@ -36,6 +37,8 @@ public class RoomController {
     private SimpMessagingTemplate messagingTemplate;
     @Autowired
     private RoomMessageController roomMessageController;
+    @Autowired
+    private NotificationService notificationService;
 
     @PostMapping("/create")
     public Result<?> create(@RequestBody Map<String, String> body) {
@@ -119,6 +122,10 @@ public class RoomController {
         msg.put("content", user.getNickname() + " 加入了房间");
         msg.put("timestamp", LocalDateTime.now().toString());
         broadcastAndStore(code.trim().toUpperCase(), msg);
+
+        notificationService.send(user.getId(), "ROOM_INVITE", "房间邀请",
+                "您已成功加入规划房间「" + room.getRoomName() + "」，快来一起规划行程吧！",
+                room.getId(), "PLANNING_ROOM");
 
         return Result.success(room);
     }

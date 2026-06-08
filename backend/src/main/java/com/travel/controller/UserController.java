@@ -9,6 +9,7 @@ import com.travel.common.Result;
 import com.travel.entity.*;
 import com.travel.mapper.*;
 import com.travel.service.RecommendationService;
+import com.travel.service.NotificationService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
@@ -34,7 +35,10 @@ public class UserController {
     @Autowired private TravelNoteMapper travelNoteMapper;
     @Autowired private NoteLikeMapper noteLikeMapper;
     @Autowired private ScenicCommentMapper scenicCommentMapper;
+    @Autowired private NoteCommentMapper noteCommentMapper;
+    @Autowired private SysUserMapper userMapper;
     @Autowired private RecommendationService recommendationService;
+    @Autowired private NotificationService notificationService;
 
     // ---------- Ticket order ----------
     @PostMapping("/ticket/book")
@@ -58,6 +62,8 @@ public class UserController {
         o.setContactPhone(body.getContactPhone() == null ? me.getPhone() : body.getContactPhone());
         o.setStatus("PAID");
         ticketOrderMapper.insert(o);
+        notificationService.send(me.getId(), "ORDER_STATUS", "门票订单支付成功",
+                "您的门票订单 " + o.getOrderNo() + " 已支付成功，景点：" + s.getName(), o.getId(), "TICKET_ORDER");
         recommendationService.recordBehavior(me.getId(), "ORDER", "SCENIC", s.getId(), s.getCity());
         return Result.success(o);
     }
@@ -77,6 +83,8 @@ public class UserController {
         if (o == null || !o.getUserId().equals(me.getId())) throw new BusinessException("订单不存在");
         o.setStatus("CANCELLED");
         ticketOrderMapper.updateById(o);
+        notificationService.send(me.getId(), "ORDER_STATUS", "门票订单已取消",
+                "您已成功取消门票订单 " + o.getOrderNo(), o.getId(), "TICKET_ORDER");
         return Result.success();
     }
 
@@ -105,6 +113,8 @@ public class UserController {
         o.setContactPhone(body.getContactPhone() == null ? me.getPhone() : body.getContactPhone());
         o.setStatus("PAID");
         hotelOrderMapper.insert(o);
+        notificationService.send(me.getId(), "ORDER_STATUS", "酒店订单支付成功",
+                "您的酒店订单 " + o.getOrderNo() + " 已支付成功，酒店：" + h.getName(), o.getId(), "HOTEL_ORDER");
         recommendationService.recordBehavior(me.getId(), "ORDER", "HOTEL", h.getId(), h.getCity());
         return Result.success(o);
     }
@@ -124,6 +134,8 @@ public class UserController {
         if (o == null || !o.getUserId().equals(me.getId())) throw new BusinessException("订单不存在");
         o.setStatus("CANCELLED");
         hotelOrderMapper.updateById(o);
+        notificationService.send(me.getId(), "ORDER_STATUS", "酒店订单已取消",
+                "您已成功取消酒店订单 " + o.getOrderNo(), o.getId(), "HOTEL_ORDER");
         return Result.success();
     }
 
@@ -364,9 +376,71 @@ public class UserController {
         c.setRating(body.getRating());
         c.setContent(body.getContent().trim());
         scenicCommentMapper.insert(c);
+        // Notify other commenters on the same scenic spot
+        List<ScenicComment> others = scenicCommentMapper.selectList(
+                new QueryWrapper<ScenicComment>().eq("scenic_id", body.getScenicId())
+                        .ne("user_id", me.getId()).select("DISTINCT user_id"));
+        for (ScenicComment other : others) {
+            notificationService.send(other.getUserId(), "COMMENT_REPLY", "景点有新评论",
+                    me.getNickname() + " 也评论了景点「" + s.getName() + "」", c.getId(), "SCENIC_COMMENT");
+        }
         c.setNickname(me.getNickname());
         c.setUsername(me.getUsername());
         c.setAvatar(me.getAvatar());
         return Result.success(c);
+    }
+
+    // ---------- Note comment ----------
+    @PostMapping("/comment/note")
+    public Result<NoteComment> postNoteComment(@RequestBody NoteComment body) {
+        SysUser me = CurrentUserHolder.require();
+        if (body.getNoteId() == null) throw new BusinessException("游记ID必填");
+        if (body.getContent() == null || body.getContent().trim().isEmpty()) {
+            throw new BusinessException("评论内容不能为空");
+        }
+        TravelNote note = travelNoteMapper.selectById(body.getNoteId());
+        if (note == null) throw new BusinessException("游记不存在");
+
+        NoteComment c = new NoteComment();
+        c.setNoteId(body.getNoteId());
+        c.setUserId(me.getId());
+        c.setContent(body.getContent().trim());
+        c.setParentId(body.getParentId());
+        c.setReplyToUserId(body.getReplyToUserId());
+        c.setDeleted(0);
+        noteCommentMapper.insert(c);
+
+        if (body.getReplyToUserId() != null && !body.getReplyToUserId().equals(me.getId())) {
+            notificationService.send(body.getReplyToUserId(), "COMMENT_REPLY", "游记评论被回复",
+                    me.getNickname() + " 回复了您在游记「" + note.getTitle() + "」中的评论",
+                    c.getId(), "NOTE_COMMENT");
+        } else if (!note.getUserId().equals(me.getId())) {
+            notificationService.send(note.getUserId(), "COMMENT_REPLY", "游记收到新评论",
+                    me.getNickname() + " 评论了您的游记「" + note.getTitle() + "」",
+                    c.getId(), "NOTE_COMMENT");
+        }
+
+        c.setNickname(me.getNickname());
+        return Result.success(c);
+    }
+
+    @GetMapping("/comment/note/{noteId}")
+    public Result<Page<NoteComment>> noteComments(@PathVariable Long noteId,
+                                                   @RequestParam(defaultValue = "1") long page,
+                                                   @RequestParam(defaultValue = "20") long size) {
+        Page<NoteComment> p = noteCommentMapper.selectPage(new Page<>(page, size),
+                new QueryWrapper<NoteComment>().eq("note_id", noteId).orderByDesc("create_time"));
+        for (NoteComment nc : p.getRecords()) {
+            SysUser u = userMapper.selectById(nc.getUserId());
+            if (u != null) {
+                nc.setNickname(u.getNickname());
+                nc.setAvatar(u.getAvatar());
+            }
+            if (nc.getReplyToUserId() != null) {
+                SysUser ru = userMapper.selectById(nc.getReplyToUserId());
+                if (ru != null) nc.setReplyToNickname(ru.getNickname());
+            }
+        }
+        return Result.success(p);
     }
 }

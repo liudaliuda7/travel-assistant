@@ -326,3 +326,29 @@ CREATE TABLE recommendation_feedback (
   feedback_type VARCHAR(16) DEFAULT 'DISLIKE',
   create_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
+
+DROP TABLE IF EXISTS notification;
+CREATE TABLE notification (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  user_id BIGINT NOT NULL,
+  type VARCHAR(32) NOT NULL,
+  title VARCHAR(255) NOT NULL,
+  content VARCHAR(500),
+  biz_id BIGINT,
+  biz_type VARCHAR(32),
+  is_read INT NOT NULL DEFAULT 0,
+  create_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  deleted INT NOT NULL DEFAULT 0
+);
+
+DROP TABLE IF EXISTS note_comment;
+CREATE TABLE note_comment (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  note_id BIGINT NOT NULL,
+  user_id BIGINT NOT NULL,
+  content VARCHAR(1000) NOT NULL,
+  parent_id BIGINT,
+  reply_to_user_id BIGINT,
+  create_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  deleted INT NOT NULL DEFAULT 0
+);

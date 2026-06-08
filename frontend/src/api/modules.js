@@ -27,7 +27,8 @@ export const pub = {
   shareList: (params) => http.get('/public/share/list', { params }),
   shareDetail: (id) => http.get('/public/share/' + id),
   noteList: (params) => http.get('/public/note/list', { params }),
-  noteDetail: (id) => http.get('/public/note/' + id)
+  noteDetail: (id) => http.get('/public/note/' + id),
+  noteComments: (id, params) => http.get('/public/note/' + id + '/comments', { params })
 }
 
 export const user = {
@@ -51,7 +52,8 @@ export const user = {
   myNotes: () => http.get('/user/note/list'),
   deleteNote: (id) => http.delete('/user/note/' + id),
   likeNote: (id) => http.post('/user/note/like/' + id),
-  postComment: (data) => http.post('/user/comment/scenic', data)
+  postComment: (data) => http.post('/user/comment/scenic', data),
+  postNoteComment: (data) => http.post('/user/comment/note', data)
 }
 
 export const ai = {
@@ -88,6 +90,14 @@ export const routeOptimize = {
   optimize: (data) => http.post('/route-optimize/optimize', data),
   calculate: (data) => http.post('/route-optimize/calculate', data),
   spots: (city) => http.get('/route-optimize/spots', { params: { city } })
+}
+
+export const notification = {
+  list: (params) => http.get('/user/notification/list', { params }),
+  unreadCount: () => http.get('/user/notification/unread-count'),
+  markRead: (id) => http.post('/user/notification/read/' + id),
+  markAllRead: () => http.post('/user/notification/read-all'),
+  remove: (id) => http.delete('/user/notification/' + id)
 }
 
 const adminCrud = (base) => ({
@@ -137,6 +147,9 @@ export const admin = {
   room: {
     list: (params) => http.get('/admin/room/list', { params }),
     dissolve: (id) => http.post(`/admin/room/dissolve/${id}`)
+  },
+  notification: {
+    list: (params) => http.get('/admin/notification/list', { params })
   },
   analytics: {
     scenicHeat: (params) => http.get('/admin/analytics/scenic-heat', { params }),

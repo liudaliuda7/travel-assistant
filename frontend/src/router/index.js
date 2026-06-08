@@ -39,7 +39,8 @@ const routes = [
           { path: 'shares', component: () => import('../views/front/me/MyShares.vue') },
           { path: 'notes', component: () => import('../views/front/me/MyNotes.vue') },
           { path: 'plans', component: () => import('../views/front/me/MyPlans.vue') },
-          { path: 'favorites', component: () => import('../views/front/me/MyFavorites.vue') }
+          { path: 'favorites', component: () => import('../views/front/me/MyFavorites.vue') },
+          { path: 'notifications', component: () => import('../views/front/me/MyNotifications.vue') }
         ]
       }
     ]
@@ -67,6 +68,7 @@ const routes = [
       { path: 'hotel-orders', component: () => import('../views/admin/HotelOrders.vue') },
       { path: 'plans', component: () => import('../views/admin/Plans.vue') },
       { path: 'rooms', component: () => import('../views/admin/Rooms.vue') },
+      { path: 'notifications', component: () => import('../views/admin/Notifications.vue') },
       { path: 'recommend', component: () => import('../views/admin/RecommendManage.vue') },
       { path: 'profile', component: () => import('../views/admin/AdminProfile.vue') }
     ]

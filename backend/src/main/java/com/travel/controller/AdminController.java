@@ -6,6 +6,7 @@ import com.travel.common.BusinessException;
 import com.travel.common.Result;
 import com.travel.entity.*;
 import com.travel.mapper.*;
+import com.travel.service.NotificationService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.web.bind.annotation.*;
@@ -36,6 +37,8 @@ public class AdminController {
     @Autowired private PlanningRoomMemberMapper planningRoomMemberMapper;
     @Autowired private WhiteboardItemMapper whiteboardItemMapper;
     @Autowired private SimpMessagingTemplate messagingTemplate;
+    @Autowired private NotificationMapper notificationMapper;
+    @Autowired private NotificationService notificationService;
 
     // ---- Dashboard ----
     @GetMapping("/dashboard")
@@ -360,6 +363,8 @@ public class AdminController {
         if (o == null) throw new BusinessException("订单不存在");
         o.setStatus(status);
         ticketOrderMapper.updateById(o);
+        notificationService.send(o.getUserId(), "ORDER_STATUS", "门票订单状态变更",
+                "您的门票订单 " + o.getOrderNo() + " 状态变为 " + status, o.getId(), "TICKET_ORDER");
         return Result.success();
     }
 
@@ -397,6 +402,8 @@ public class AdminController {
         if (o == null) throw new BusinessException("订单不存在");
         o.setStatus(status);
         hotelOrderMapper.updateById(o);
+        notificationService.send(o.getUserId(), "ORDER_STATUS", "酒店订单状态变更",
+                "您的酒店订单 " + o.getOrderNo() + " 状态变为 " + status, o.getId(), "HOTEL_ORDER");
         return Result.success();
     }
 
@@ -442,6 +449,9 @@ public class AdminController {
         if (p == null) throw new BusinessException("规划不存在");
         p.setAuditStatus(auditStatus);
         routePlanMapper.updateById(p);
+        String auditMsg = auditStatus == 1 ? "已通过审核" : "审核被拒绝";
+        notificationService.send(p.getUserId(), "ROUTE_AUDIT", "路线规划审核结果",
+                "您的路线规划「" + p.getTitle() + "」" + auditMsg, p.getId(), "ROUTE_PLAN");
         return Result.success();
     }
 
@@ -559,5 +569,25 @@ public class AdminController {
         messagingTemplate.convertAndSend("/topic/room/" + r.getRoomCode() + "/messages", msg);
 
         return Result.success();
+    }
+
+    // ---- Notification log ----
+    @GetMapping("/notification/list")
+    public Result<Page<Notification>> notificationList(@RequestParam(defaultValue = "1") long page,
+                                                       @RequestParam(defaultValue = "10") long size,
+                                                       @RequestParam(required = false) String type,
+                                                       @RequestParam(required = false) String keyword) {
+        QueryWrapper<Notification> w = new QueryWrapper<>();
+        if (type != null && !type.isEmpty()) w.eq("type", type);
+        if (keyword != null && !keyword.isEmpty()) w.like("title", keyword);
+        w.orderByDesc("create_time");
+        Page<Notification> p = notificationMapper.selectPage(new Page<>(page, size), w);
+        for (Notification n : p.getRecords()) {
+            if (n.getUserId() != null) {
+                SysUser u = userMapper.selectById(n.getUserId());
+                if (u != null) n.setUsername(u.getNickname());
+            }
+        }
+        return Result.success(p);
     }
 }
