@@ -279,3 +279,8 @@ INSERT INTO points_record (user_id, points, type, description, order_no, create_
 (2, 980, 'EARN', '酒店订单返积分', 'H12345678901234', '2026-06-03 12:00:00'),
 (3, 100, 'EARN', '注册赠送积分', NULL, '2026-06-01 00:00:00'),
 (3, 1580, 'EARN', '酒店订单返积分', 'H12345678901235', '2026-06-02 10:00:00');
+
+-- 关注关系测试数据
+INSERT INTO user_follow (follower_id, following_id, create_time) VALUES
+(2, 3, '2026-06-05 08:00:00'),
+(3, 2, '2026-06-05 09:00:00');

@@ -394,3 +394,33 @@ CREATE TABLE points_record (
   order_no VARCHAR(64),
   create_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
+
+DROP TABLE IF EXISTS user_follow;
+CREATE TABLE user_follow (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  follower_id BIGINT NOT NULL,
+  following_id BIGINT NOT NULL,
+  create_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE (follower_id, following_id)
+);
+
+DROP TABLE IF EXISTS feed_comment;
+CREATE TABLE feed_comment (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  feed_type VARCHAR(16) NOT NULL,
+  feed_id BIGINT NOT NULL,
+  user_id BIGINT NOT NULL,
+  content VARCHAR(500) NOT NULL,
+  create_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  deleted INT NOT NULL DEFAULT 0
+);
+
+DROP TABLE IF EXISTS feed_like;
+CREATE TABLE feed_like (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  feed_type VARCHAR(16) NOT NULL,
+  feed_id BIGINT NOT NULL,
+  user_id BIGINT NOT NULL,
+  create_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE (feed_type, feed_id, user_id)
+);

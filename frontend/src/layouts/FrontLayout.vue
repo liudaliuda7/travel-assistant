@@ -15,6 +15,7 @@
           <router-link to="/front/ai" :class="{active: $route.path === '/front/ai'}">AI助手</router-link>
           <router-link to="/front/route-map" :class="{active: $route.path === '/front/route-map'}">路线地图</router-link>
           <router-link to="/front/coupon-center" :class="{active: $route.path === '/front/coupon-center'}">领券中心</router-link>
+          <router-link to="/front/feed" :class="{active: $route.path === '/front/feed'}">好友动态</router-link>
           <router-link to="/front/room" :class="{active: $route.path.startsWith('/front/room')}">行程规划</router-link>
         </nav>
         <div class="user-area">

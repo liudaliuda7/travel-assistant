@@ -44,6 +44,7 @@ public class AdminController {
     @Autowired private UserCouponMapper userCouponMapper;
     @Autowired private PointsRecordMapper pointsRecordMapper;
     @Autowired private CouponService couponService;
+    @Autowired private com.travel.service.SocialService socialService;
 
     // ---- Dashboard ----
     @GetMapping("/dashboard")
@@ -680,6 +681,28 @@ public class AdminController {
         stats.put("totalEarned", totalEarned);
         stats.put("totalDeducted", totalDeducted);
         stats.put("totalRecords", all.size());
+        return Result.success(stats);
+    }
+
+    // ---- Social Management ----
+    @GetMapping("/social/relations")
+    public Result<List<Map<String, Object>>> socialRelations() {
+        return Result.success(socialService.getAllFollowRelations());
+    }
+
+    @GetMapping("/social/abnormal")
+    public Result<List<Map<String, Object>>> socialAbnormal() {
+        return Result.success(socialService.detectAbnormalFollows());
+    }
+
+    @GetMapping("/social/user-stats")
+    public Result<Map<String, Object>> socialUserStats() {
+        Map<String, Object> stats = new HashMap<>();
+        long totalRelations = socialService.getAllFollowRelations().size();
+        stats.put("totalRelations", totalRelations);
+        List<Map<String, Object>> abnormal = socialService.detectAbnormalFollows();
+        stats.put("suspiciousCount", abnormal.stream().filter(a -> Boolean.TRUE.equals(a.get("suspicious"))).count());
+        stats.put("highFollowerUsers", abnormal.size());
         return Result.success(stats);
     }
 }

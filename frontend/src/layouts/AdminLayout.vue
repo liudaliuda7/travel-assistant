@@ -45,6 +45,10 @@
           <template #title>营销管理</template>
           <el-menu-item index="/admin/coupon-manage">优惠券/积分</el-menu-item>
         </el-sub-menu>
+        <el-sub-menu index="g-social">
+          <template #title>社交管理</template>
+          <el-menu-item index="/admin/social-manage">关注与好友</el-menu-item>
+        </el-sub-menu>
         <el-sub-menu index="g-weather">
           <template #title>天气管理</template>
           <el-menu-item index="/admin/weather-config">天气配置</el-menu-item>

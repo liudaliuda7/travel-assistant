@@ -362,4 +362,16 @@ public class PublicController {
             @RequestParam(defaultValue = "10") int limit) {
         return Result.success(recommendationService.getHotRecommendations(limit));
     }
+
+    @Autowired
+    private com.travel.service.SocialService socialService;
+
+    @GetMapping("/user/profile/{userId}")
+    public Result<Map<String, Object>> publicUserProfile(@PathVariable Long userId) {
+        SysUser me = CurrentUserHolder.get();
+        Long currentUserId = me != null ? me.getId() : null;
+        Map<String, Object> profile = socialService.getUserProfile(userId, currentUserId);
+        if (profile == null) return Result.error("用户不存在");
+        return Result.success(profile);
+    }
 }

@@ -118,6 +118,21 @@ export const coupon = {
   pointsRecords: (params) => http.get('/user/coupon/points/records', { params })
 }
 
+export const social = {
+  follow: (userId) => http.post('/user/social/follow/' + userId),
+  unfollow: (userId) => http.post('/user/social/unfollow/' + userId),
+  isFollowing: (userId) => http.get('/user/social/is-following/' + userId),
+  following: () => http.get('/user/social/following'),
+  followers: () => http.get('/user/social/followers'),
+  followCounts: () => http.get('/user/social/following-count'),
+  feed: (params) => http.get('/user/social/feed', { params }),
+  likeFeed: (data) => http.post('/user/social/feed/like', data),
+  unlikeFeed: (data) => http.post('/user/social/feed/unlike', data),
+  feedComments: (params) => http.get('/user/social/feed/comments', { params }),
+  postFeedComment: (data) => http.post('/user/social/feed/comment', data),
+  userProfile: (userId) => http.get('/public/user/profile/' + userId)
+}
+
 const adminCrud = (base) => ({
   list: (params) => http.get(`/admin/${base}/list`, { params }),
   save: (data) => http.post(`/admin/${base}/save`, data),
@@ -188,5 +203,10 @@ export const admin = {
   points: {
     records: (params) => http.get('/admin/points/records', { params }),
     stats: () => http.get('/admin/points/stats')
+  },
+  social: {
+    relations: () => http.get('/admin/social/relations'),
+    abnormal: () => http.get('/admin/social/abnormal'),
+    stats: () => http.get('/admin/social/user-stats')
   }
 }

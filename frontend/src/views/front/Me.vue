@@ -13,6 +13,7 @@
             <el-menu-item index="/front/me/notes">游记攻略</el-menu-item>
             <el-menu-item index="/front/me/plans">路线规划</el-menu-item>
             <el-menu-item index="/front/me/favorites">我的收藏</el-menu-item>
+            <el-menu-item index="/front/me/follows">我的关注</el-menu-item>
             <el-menu-item index="/front/me/coupons">优惠券/积分</el-menu-item>
             <el-menu-item index="/front/me/notifications">消息通知</el-menu-item>
           </el-menu>
