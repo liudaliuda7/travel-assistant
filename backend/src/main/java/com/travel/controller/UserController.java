@@ -8,6 +8,7 @@ import com.travel.common.CurrentUserHolder;
 import com.travel.common.Result;
 import com.travel.entity.*;
 import com.travel.mapper.*;
+import com.travel.service.CouponService;
 import com.travel.service.RecommendationService;
 import com.travel.service.NotificationService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -39,29 +40,55 @@ public class UserController {
     @Autowired private SysUserMapper userMapper;
     @Autowired private RecommendationService recommendationService;
     @Autowired private NotificationService notificationService;
+    @Autowired private CouponService couponService;
 
     // ---------- Ticket order ----------
     @PostMapping("/ticket/book")
-    public Result<TicketOrder> bookTicket(@RequestBody TicketOrder body) {
+    public Result<TicketOrder> bookTicket(@RequestBody Map<String, Object> body) {
         SysUser me = CurrentUserHolder.require();
-        if (body.getScenicId() == null || body.getVisitDate() == null) {
+        Long scenicId = body.get("scenicId") == null ? null : Long.valueOf(String.valueOf(body.get("scenicId")));
+        String visitDateStr = body.get("visitDate") == null ? null : String.valueOf(body.get("visitDate"));
+        if (scenicId == null || visitDateStr == null) {
             throw new BusinessException("景点和日期必填");
         }
-        ScenicSpot s = scenicSpotMapper.selectById(body.getScenicId());
+        ScenicSpot s = scenicSpotMapper.selectById(scenicId);
         if (s == null) throw new BusinessException("景点不存在");
+        Integer num = body.get("num") == null ? 1 : Integer.valueOf(String.valueOf(body.get("num")));
+        if (num < 1) num = 1;
         TicketOrder o = new TicketOrder();
         o.setOrderNo("T" + IdUtil.getSnowflakeNextIdStr().substring(0, 14));
         o.setUserId(me.getId());
         o.setScenicId(s.getId());
         o.setScenicName(s.getName());
-        o.setVisitDate(body.getVisitDate());
-        o.setNum(body.getNum() == null || body.getNum() < 1 ? 1 : body.getNum());
+        o.setVisitDate(LocalDate.parse(visitDateStr));
+        o.setNum(num);
         o.setUnitPrice(s.getTicketPrice() == null ? BigDecimal.ZERO : s.getTicketPrice());
-        o.setTotalPrice(o.getUnitPrice().multiply(BigDecimal.valueOf(o.getNum())));
-        o.setContactName(body.getContactName() == null ? me.getNickname() : body.getContactName());
-        o.setContactPhone(body.getContactPhone() == null ? me.getPhone() : body.getContactPhone());
+        BigDecimal totalPrice = o.getUnitPrice().multiply(BigDecimal.valueOf(o.getNum()));
+
+        BigDecimal couponDiscount = BigDecimal.ZERO;
+        Long userCouponId = body.get("userCouponId") == null ? null : Long.valueOf(String.valueOf(body.get("userCouponId")));
+        if (userCouponId != null) {
+            couponDiscount = couponService.calculateDiscount(userCouponId, totalPrice);
+            couponService.useCoupon(userCouponId, o.getOrderNo(), "SCENIC");
+        }
+
+        BigDecimal pointsDiscount = BigDecimal.ZERO;
+        Integer pointsToUse = body.get("pointsToUse") == null ? 0 : Integer.valueOf(String.valueOf(body.get("pointsToUse")));
+        if (pointsToUse > 0) {
+            pointsDiscount = couponService.deductPoints(me.getId(), pointsToUse, o.getOrderNo());
+        }
+
+        BigDecimal finalPrice = totalPrice.subtract(couponDiscount).subtract(pointsDiscount);
+        if (finalPrice.compareTo(BigDecimal.ZERO) < 0) finalPrice = BigDecimal.ZERO;
+        o.setTotalPrice(finalPrice);
+
+        o.setContactName(body.get("contactName") == null ? me.getNickname() : String.valueOf(body.get("contactName")));
+        o.setContactPhone(body.get("contactPhone") == null ? me.getPhone() : String.valueOf(body.get("contactPhone")));
         o.setStatus("PAID");
         ticketOrderMapper.insert(o);
+
+        couponService.earnPoints(me.getId(), finalPrice, o.getOrderNo(), "门票订单返积分");
+
         notificationService.send(me.getId(), "ORDER_STATUS", "门票订单支付成功",
                 "您的门票订单 " + o.getOrderNo() + " 已支付成功，景点：" + s.getName(), o.getId(), "TICKET_ORDER");
         recommendationService.recordBehavior(me.getId(), "ORDER", "SCENIC", s.getId(), s.getCity());
@@ -90,29 +117,55 @@ public class UserController {
 
     // ---------- Hotel order ----------
     @PostMapping("/hotel/book")
-    public Result<HotelOrder> bookHotel(@RequestBody HotelOrder body) {
+    public Result<HotelOrder> bookHotel(@RequestBody Map<String, Object> body) {
         SysUser me = CurrentUserHolder.require();
-        if (body.getHotelId() == null || body.getCheckIn() == null || body.getCheckOut() == null) {
+        Long hotelId = body.get("hotelId") == null ? null : Long.valueOf(String.valueOf(body.get("hotelId")));
+        String checkInStr = body.get("checkIn") == null ? null : String.valueOf(body.get("checkIn"));
+        String checkOutStr = body.get("checkOut") == null ? null : String.valueOf(body.get("checkOut"));
+        if (hotelId == null || checkInStr == null || checkOutStr == null) {
             throw new BusinessException("酒店与入住时间必填");
         }
-        Hotel h = hotelMapper.selectById(body.getHotelId());
+        Hotel h = hotelMapper.selectById(hotelId);
         if (h == null) throw new BusinessException("酒店不存在");
-        long nights = ChronoUnit.DAYS.between(body.getCheckIn(), body.getCheckOut());
+        LocalDate checkIn = LocalDate.parse(checkInStr);
+        LocalDate checkOut = LocalDate.parse(checkOutStr);
+        long nights = ChronoUnit.DAYS.between(checkIn, checkOut);
         if (nights < 1) throw new BusinessException("退房日期需晚于入住");
         HotelOrder o = new HotelOrder();
         o.setOrderNo("H" + IdUtil.getSnowflakeNextIdStr().substring(0, 14));
         o.setUserId(me.getId());
         o.setHotelId(h.getId());
         o.setHotelName(h.getName());
-        o.setCheckIn(body.getCheckIn());
-        o.setCheckOut(body.getCheckOut());
+        o.setCheckIn(checkIn);
+        o.setCheckOut(checkOut);
         o.setNights((int) nights);
         o.setUnitPrice(h.getPrice());
-        o.setTotalPrice(h.getPrice().multiply(BigDecimal.valueOf(nights)));
-        o.setContactName(body.getContactName() == null ? me.getNickname() : body.getContactName());
-        o.setContactPhone(body.getContactPhone() == null ? me.getPhone() : body.getContactPhone());
+        BigDecimal totalPrice = h.getPrice().multiply(BigDecimal.valueOf(nights));
+
+        BigDecimal couponDiscount = BigDecimal.ZERO;
+        Long userCouponId = body.get("userCouponId") == null ? null : Long.valueOf(String.valueOf(body.get("userCouponId")));
+        if (userCouponId != null) {
+            couponDiscount = couponService.calculateDiscount(userCouponId, totalPrice);
+            couponService.useCoupon(userCouponId, o.getOrderNo(), "HOTEL");
+        }
+
+        BigDecimal pointsDiscount = BigDecimal.ZERO;
+        Integer pointsToUse = body.get("pointsToUse") == null ? 0 : Integer.valueOf(String.valueOf(body.get("pointsToUse")));
+        if (pointsToUse > 0) {
+            pointsDiscount = couponService.deductPoints(me.getId(), pointsToUse, o.getOrderNo());
+        }
+
+        BigDecimal finalPrice = totalPrice.subtract(couponDiscount).subtract(pointsDiscount);
+        if (finalPrice.compareTo(BigDecimal.ZERO) < 0) finalPrice = BigDecimal.ZERO;
+        o.setTotalPrice(finalPrice);
+
+        o.setContactName(body.get("contactName") == null ? me.getNickname() : String.valueOf(body.get("contactName")));
+        o.setContactPhone(body.get("contactPhone") == null ? me.getPhone() : String.valueOf(body.get("contactPhone")));
         o.setStatus("PAID");
         hotelOrderMapper.insert(o);
+
+        couponService.earnPoints(me.getId(), finalPrice, o.getOrderNo(), "酒店订单返积分");
+
         notificationService.send(me.getId(), "ORDER_STATUS", "酒店订单支付成功",
                 "您的酒店订单 " + o.getOrderNo() + " 已支付成功，酒店：" + h.getName(), o.getId(), "HOTEL_ORDER");
         recommendationService.recordBehavior(me.getId(), "ORDER", "HOTEL", h.getId(), h.getCity());

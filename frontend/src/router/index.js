@@ -26,6 +26,7 @@ const routes = [
       { path: 'ai', component: () => import('../views/front/AiChat.vue') },
       { path: 'ai-plan', component: () => import('../views/front/AiPlan.vue') },
       { path: 'route-map', component: () => import('../views/front/RouteMap.vue') },
+      { path: 'coupon-center', component: () => import('../views/front/CouponCenter.vue'), meta: { requireAuth: true } },
       { path: 'room', component: () => import('../views/front/Room.vue'), meta: { requireAuth: true } },
       { path: 'room/:code', component: () => import('../views/front/RoomDetail.vue'), meta: { requireAuth: true } },
       {
@@ -40,6 +41,7 @@ const routes = [
           { path: 'notes', component: () => import('../views/front/me/MyNotes.vue') },
           { path: 'plans', component: () => import('../views/front/me/MyPlans.vue') },
           { path: 'favorites', component: () => import('../views/front/me/MyFavorites.vue') },
+          { path: 'coupons', component: () => import('../views/front/me/MyCoupons.vue') },
           { path: 'notifications', component: () => import('../views/front/me/MyNotifications.vue') }
         ]
       }
@@ -70,6 +72,7 @@ const routes = [
       { path: 'rooms', component: () => import('../views/admin/Rooms.vue') },
       { path: 'notifications', component: () => import('../views/admin/Notifications.vue') },
       { path: 'recommend', component: () => import('../views/admin/RecommendManage.vue') },
+      { path: 'coupon-manage', component: () => import('../views/admin/CouponManage.vue') },
       { path: 'profile', component: () => import('../views/admin/AdminProfile.vue') }
     ]
   },

@@ -352,3 +352,45 @@ CREATE TABLE note_comment (
   create_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   deleted INT NOT NULL DEFAULT 0
 );
+
+DROP TABLE IF EXISTS coupon;
+CREATE TABLE coupon (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(128) NOT NULL,
+  type VARCHAR(16) NOT NULL,
+  category VARCHAR(16),
+  discount_value DECIMAL(10,2) NOT NULL,
+  min_amount DECIMAL(10,2) DEFAULT 0,
+  total_count INT NOT NULL DEFAULT 0,
+  claimed_count INT NOT NULL DEFAULT 0,
+  used_count INT NOT NULL DEFAULT 0,
+  per_user_limit INT NOT NULL DEFAULT 1,
+  start_time TIMESTAMP,
+  end_time TIMESTAMP,
+  status INT NOT NULL DEFAULT 1,
+  create_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  deleted INT NOT NULL DEFAULT 0
+);
+
+DROP TABLE IF EXISTS user_coupon;
+CREATE TABLE user_coupon (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  user_id BIGINT NOT NULL,
+  coupon_id BIGINT NOT NULL,
+  status VARCHAR(16) NOT NULL DEFAULT 'UNUSED',
+  used_order_no VARCHAR(64),
+  used_order_type VARCHAR(16),
+  claim_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  use_time TIMESTAMP
+);
+
+DROP TABLE IF EXISTS points_record;
+CREATE TABLE points_record (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  user_id BIGINT NOT NULL,
+  points INT NOT NULL,
+  type VARCHAR(16) NOT NULL,
+  description VARCHAR(255),
+  order_no VARCHAR(64),
+  create_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);

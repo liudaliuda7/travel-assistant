@@ -7,6 +7,7 @@ import com.travel.common.Result;
 import com.travel.entity.*;
 import com.travel.mapper.*;
 import com.travel.service.NotificationService;
+import com.travel.service.CouponService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.web.bind.annotation.*;
@@ -39,6 +40,10 @@ public class AdminController {
     @Autowired private SimpMessagingTemplate messagingTemplate;
     @Autowired private NotificationMapper notificationMapper;
     @Autowired private NotificationService notificationService;
+    @Autowired private CouponMapper couponMapper;
+    @Autowired private UserCouponMapper userCouponMapper;
+    @Autowired private PointsRecordMapper pointsRecordMapper;
+    @Autowired private CouponService couponService;
 
     // ---- Dashboard ----
     @GetMapping("/dashboard")
@@ -589,5 +594,92 @@ public class AdminController {
             }
         }
         return Result.success(p);
+    }
+
+    // ---- Coupon management ----
+    @GetMapping("/coupon/list")
+    public Result<Page<Coupon>> couponList(@RequestParam(defaultValue = "1") long page,
+                                            @RequestParam(defaultValue = "10") long size,
+                                            @RequestParam(required = false) String keyword,
+                                            @RequestParam(required = false) String type) {
+        QueryWrapper<Coupon> w = new QueryWrapper<>();
+        if (keyword != null && !keyword.isEmpty()) w.like("name", keyword);
+        if (type != null && !type.isEmpty()) w.eq("type", type);
+        w.orderByDesc("create_time");
+        return Result.success(couponMapper.selectPage(new Page<>(page, size), w));
+    }
+
+    @PostMapping("/coupon/save")
+    public Result<Coupon> couponSave(@RequestBody Coupon body) {
+        if (body.getId() == null) {
+            if (body.getClaimedCount() == null) body.setClaimedCount(0);
+            if (body.getUsedCount() == null) body.setUsedCount(0);
+            if (body.getStatus() == null) body.setStatus(1);
+            couponMapper.insert(body);
+        } else {
+            couponMapper.updateById(body);
+        }
+        return Result.success(body);
+    }
+
+    @DeleteMapping("/coupon/{id}")
+    public Result<Void> couponDelete(@PathVariable Long id) {
+        couponMapper.deleteById(id);
+        return Result.success();
+    }
+
+    @PostMapping("/coupon/status/{id}")
+    public Result<Void> couponStatus(@PathVariable Long id, @RequestParam Integer status) {
+        Coupon c = couponMapper.selectById(id);
+        if (c == null) throw new BusinessException("优惠券不存在");
+        c.setStatus(status);
+        couponMapper.updateById(c);
+        return Result.success();
+    }
+
+    @GetMapping("/coupon/stats")
+    public Result<Map<String, Object>> couponStats() {
+        Map<String, Object> stats = new HashMap<>();
+        stats.put("totalCoupons", couponMapper.selectCount(null));
+        Long totalClaimed = 0L;
+        Long totalUsed = 0L;
+        List<Coupon> all = couponMapper.selectList(null);
+        for (Coupon c : all) {
+            totalClaimed += c.getClaimedCount();
+            totalUsed += c.getUsedCount();
+        }
+        stats.put("totalClaimed", totalClaimed);
+        stats.put("totalUsed", totalUsed);
+        stats.put("activeCoupons", couponMapper.selectCount(new QueryWrapper<Coupon>().eq("status", 1)));
+        return Result.success(stats);
+    }
+
+    // ---- Points management ----
+    @GetMapping("/points/records")
+    public Result<Page<PointsRecord>> pointsRecordList(@RequestParam(defaultValue = "1") long page,
+                                                        @RequestParam(defaultValue = "10") long size,
+                                                        @RequestParam(required = false) Long userId,
+                                                        @RequestParam(required = false) String type) {
+        QueryWrapper<PointsRecord> w = new QueryWrapper<>();
+        if (userId != null) w.eq("user_id", userId);
+        if (type != null && !type.isEmpty()) w.eq("type", type);
+        w.orderByDesc("create_time");
+        Page<PointsRecord> p = pointsRecordMapper.selectPage(new Page<>(page, size), w);
+        return Result.success(p);
+    }
+
+    @GetMapping("/points/stats")
+    public Result<Map<String, Object>> pointsStats() {
+        Map<String, Object> stats = new HashMap<>();
+        List<PointsRecord> all = pointsRecordMapper.selectList(null);
+        long totalEarned = 0, totalDeducted = 0;
+        for (PointsRecord r : all) {
+            if ("EARN".equals(r.getType())) totalEarned += r.getPoints();
+            else if ("DEDUCT".equals(r.getType())) totalDeducted += r.getPoints();
+        }
+        stats.put("totalEarned", totalEarned);
+        stats.put("totalDeducted", totalDeducted);
+        stats.put("totalRecords", all.size());
+        return Result.success(stats);
     }
 }

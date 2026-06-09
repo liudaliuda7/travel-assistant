@@ -41,6 +41,10 @@
           <template #title>推荐管理</template>
           <el-menu-item index="/admin/recommend">推荐分析</el-menu-item>
         </el-sub-menu>
+        <el-sub-menu index="g-marketing">
+          <template #title>营销管理</template>
+          <el-menu-item index="/admin/coupon-manage">优惠券/积分</el-menu-item>
+        </el-sub-menu>
       </el-menu>
     </el-aside>
     <el-container>

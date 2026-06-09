@@ -255,3 +255,27 @@ INSERT INTO user_profile_tag (user_id, city_preference, type_preference, budget_
 INSERT INTO recommendation_feedback (user_id, target_type, target_id, feedback_type, create_time) VALUES
 (2, 'SCENIC', 5, 'DISLIKE', '2026-06-05 10:00:00'),
 (3, 'HOTEL', 5, 'DISLIKE', '2026-06-04 15:00:00');
+
+-- 优惠券测试数据
+INSERT INTO coupon (name, type, category, discount_value, min_amount, total_count, claimed_count, used_count, per_user_limit, start_time, end_time, status) VALUES
+('新人满100减20', 'FULL_REDUCTION', NULL, 20.00, 100.00, 1000, 50, 10, 1, '2026-06-01 00:00:00', '2026-12-31 23:59:59', 1),
+('景点门票8折券', 'DISCOUNT', 'SCENIC', 0.80, 0.00, 500, 30, 8, 2, '2026-06-01 00:00:00', '2026-09-30 23:59:59', 1),
+('酒店满500减80', 'FULL_REDUCTION', 'HOTEL', 80.00, 500.00, 300, 20, 5, 1, '2026-06-01 00:00:00', '2026-08-31 23:59:59', 1),
+('美食满50减10', 'FULL_REDUCTION', 'FOOD', 10.00, 50.00, 800, 100, 30, 3, '2026-06-01 00:00:00', '2026-12-31 23:59:59', 1),
+('全场9折券', 'DISCOUNT', NULL, 0.90, 0.00, 200, 15, 3, 1, '2026-06-01 00:00:00', '2026-07-31 23:59:59', 1),
+('暑期景点满200减50', 'FULL_REDUCTION', 'SCENIC', 50.00, 200.00, 400, 0, 0, 2, '2026-07-01 00:00:00', '2026-08-31 23:59:59', 1);
+
+-- 用户优惠券领取记录
+INSERT INTO user_coupon (user_id, coupon_id, status, claim_time) VALUES
+(2, 1, 'UNUSED', '2026-06-05 10:00:00'),
+(2, 2, 'USED', '2026-06-05 10:05:00'),
+(3, 1, 'UNUSED', '2026-06-04 14:00:00'),
+(3, 4, 'UNUSED', '2026-06-04 14:05:00');
+
+-- 积分记录测试数据
+INSERT INTO points_record (user_id, points, type, description, order_no, create_time) VALUES
+(2, 100, 'EARN', '注册赠送积分', NULL, '2026-06-01 00:00:00'),
+(2, 60, 'EARN', '门票订单返积分', 'T12345678901234', '2026-06-03 10:00:00'),
+(2, 980, 'EARN', '酒店订单返积分', 'H12345678901234', '2026-06-03 12:00:00'),
+(3, 100, 'EARN', '注册赠送积分', NULL, '2026-06-01 00:00:00'),
+(3, 1580, 'EARN', '酒店订单返积分', 'H12345678901235', '2026-06-02 10:00:00');

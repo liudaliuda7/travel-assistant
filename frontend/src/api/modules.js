@@ -100,6 +100,15 @@ export const notification = {
   remove: (id) => http.delete('/user/notification/' + id)
 }
 
+export const coupon = {
+  available: () => http.get('/user/coupon/available'),
+  claim: (couponId) => http.post('/user/coupon/claim/' + couponId),
+  mine: (params) => http.get('/user/coupon/mine', { params }),
+  usable: (params) => http.get('/user/coupon/usable', { params }),
+  points: () => http.get('/user/coupon/points'),
+  pointsRecords: (params) => http.get('/user/coupon/points/records', { params })
+}
+
 const adminCrud = (base) => ({
   list: (params) => http.get(`/admin/${base}/list`, { params }),
   save: (data) => http.post(`/admin/${base}/save`, data),
@@ -159,5 +168,16 @@ export const admin = {
     routeHeatmap: (params) => http.get('/admin/analytics/route-heatmap', { params }),
     recommendStats: (params) => http.get('/admin/analytics/recommend-stats', { params }),
     userProfiles: () => http.get('/admin/analytics/user-profiles')
+  },
+  coupon: {
+    list: (params) => http.get('/admin/coupon/list', { params }),
+    save: (data) => http.post('/admin/coupon/save', data),
+    remove: (id) => http.delete('/admin/coupon/' + id),
+    status: (id, status) => http.post(`/admin/coupon/status/${id}?status=${status}`),
+    stats: () => http.get('/admin/coupon/stats')
+  },
+  points: {
+    records: (params) => http.get('/admin/points/records', { params }),
+    stats: () => http.get('/admin/points/stats')
   }
 }
