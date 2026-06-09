@@ -39,6 +39,28 @@
             <span>酒店 {{ result.hotelCount }} 家</span>
             <span>美食 {{ result.foodCount }} 种</span>
           </div>
+          <!-- Weather Tips -->
+          <div v-if="result.weatherTips && result.weatherTips.length" class="weather-tips-section">
+            <div v-for="(tip, i) in result.weatherTips" :key="'wt'+i" class="weather-tip-item">
+              <el-alert :title="tip" type="info" show-icon :closable="false" style="margin-bottom:6px">
+                <template #title>
+                  <span>🌦 {{ tip }}</span>
+                </template>
+              </el-alert>
+            </div>
+          </div>
+          <!-- Weather Summary Card -->
+          <div v-if="result.weather" class="weather-summary-card">
+            <div class="weather-summary-left">
+              <span class="ws-temp">{{ result.weather.temp }}°C</span>
+              <span class="ws-text">{{ result.weather.text }}</span>
+            </div>
+            <div class="weather-summary-right">
+              <span>{{ result.weather.windDir }} {{ result.weather.windScale }}级</span>
+              <span>湿度 {{ result.weather.humidity }}%</span>
+              <span v-if="result.airQuality">AQI {{ result.airQuality.aqi }} {{ result.airQuality.category }}</span>
+            </div>
+          </div>
           <div v-if="result.warnings && result.warnings.length" style="margin-top:8px">
             <el-alert v-for="(w, i) in result.warnings" :key="i" :title="w" type="warning" show-icon :closable="false" style="margin-bottom:6px" />
           </div>
@@ -48,7 +70,12 @@
       <!-- Day cards -->
       <el-card v-for="day in result.schedule" :key="day.day" style="margin-bottom:16px">
         <template #header>
-          <span style="font-size:16px;font-weight:700">第 {{ day.day }} 天</span>
+          <div style="display:flex;align-items:center;justify-content:space-between">
+            <span style="font-size:16px;font-weight:700">第 {{ day.day }} 天</span>
+            <span v-if="day.weather" class="day-weather-badge">
+              {{ day.weather.text }} {{ day.weather.tempMin }}°~{{ day.weather.tempMax }}°
+            </span>
+          </div>
         </template>
 
         <!-- Morning -->
@@ -64,7 +91,18 @@
                 <span v-if="day.morning.price">¥{{ day.morning.price }}</span>
                 <span v-if="day.morning.rating">评分 {{ day.morning.rating }}</span>
               </div>
+              <div v-if="day.morning.tip" class="weather-tip-inline">💡 {{ day.morning.tip }}</div>
             </div>
+          </div>
+        </div>
+
+        <!-- Noon Rest (high temp) -->
+        <div v-if="day.noon" class="period-block noon-rest-block">
+          <div class="period-label noon">🌡 午休</div>
+          <div class="noon-rest-content">
+            <span class="noon-rest-name">{{ day.noon.name }}</span>
+            <span class="noon-rest-desc">{{ day.noon.description }}</span>
+            <span v-if="day.noon.tip" class="weather-tip-inline">💡 {{ day.noon.tip }}</span>
           </div>
         </div>
 
@@ -81,6 +119,7 @@
                 <span v-if="day.afternoon.price">¥{{ day.afternoon.price }}</span>
                 <span v-if="day.afternoon.rating">评分 {{ day.afternoon.rating }}</span>
               </div>
+              <div v-if="day.afternoon.tip" class="weather-tip-inline">💡 {{ day.afternoon.tip }}</div>
             </div>
           </div>
         </div>
@@ -315,6 +354,7 @@ async function doImport() {
 .period-label.morning { background: #67c23a; }
 .period-label.afternoon { background: #e6a23c; }
 .period-label.evening { background: #409eff; }
+.period-label.noon { background: #f56c6c; color: #fff; }
 .period-content { display: flex; gap: 16px; align-items: flex-start; }
 .period-cover { width: 120px; height: 80px; object-fit: cover; border-radius: 6px; flex-shrink: 0; }
 .period-cover-sm { width: 80px; height: 56px; object-fit: cover; border-radius: 4px; flex-shrink: 0; }
@@ -330,4 +370,40 @@ async function doImport() {
 .room-select-item.active { border-color: #409eff; background: #ecf5ff; }
 .room-select-name { font-size: 15px; font-weight: 600; color: #303133; }
 .room-select-code { font-size: 12px; color: #909399; }
+.weather-tips-section { margin-top: 8px; }
+.weather-summary-card {
+  margin-top: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  border-radius: 10px;
+  color: #fff;
+}
+.weather-summary-left { display: flex; align-items: center; gap: 12px; }
+.ws-temp { font-size: 24px; font-weight: 700; }
+.ws-text { font-size: 14px; }
+.weather-summary-right { display: flex; gap: 16px; font-size: 12px; opacity: 0.9; }
+.day-weather-badge {
+  font-size: 12px;
+  padding: 2px 10px;
+  background: #ecf5ff;
+  color: #409eff;
+  border-radius: 12px;
+  font-weight: 500;
+}
+.weather-tip-inline {
+  margin-top: 6px;
+  font-size: 12px;
+  color: #e6a23c;
+  background: #fdf6ec;
+  padding: 4px 10px;
+  border-radius: 4px;
+  display: inline-block;
+}
+.noon-rest-block { background: #fff7f0; border-radius: 8px; padding: 12px 16px !important; margin: 8px 0; }
+.noon-rest-content { display: flex; flex-direction: column; gap: 4px; }
+.noon-rest-name { font-weight: 600; font-size: 14px; color: #f56c6c; }
+.noon-rest-desc { font-size: 13px; color: #666; }
 </style>

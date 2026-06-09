@@ -13,6 +13,35 @@
       <div style="color:#666;margin:8px 0"><b>简介：</b>{{ item.description }}</div>
       <div style="margin-top:12px"><span class="price" style="font-size:22px">¥{{ item.ticketPrice }}</span> /人</div>
 
+      <!-- Weather Card -->
+      <div class="weather-card" v-if="weatherData">
+        <div class="weather-card-header">
+          <span class="weather-title">🌤 实时天气</span>
+          <span class="weather-city">{{ weatherData.current?.city }}</span>
+        </div>
+        <div class="weather-current" v-if="weatherData.current">
+          <div class="weather-temp">{{ weatherData.current.temp }}°C</div>
+          <div class="weather-info">
+            <div class="weather-text">{{ weatherData.current.text }}</div>
+            <div class="weather-detail">体感 {{ weatherData.current.feelsLike }}°C · {{ weatherData.current.windDir }} {{ weatherData.current.windScale }}级 · 湿度 {{ weatherData.current.humidity }}%</div>
+          </div>
+          <div class="weather-aqi" v-if="weatherData.air">
+            <el-tag :type="aqiTagType(weatherData.air.level)" size="small">AQI {{ weatherData.air.aqi }} {{ weatherData.air.category }}</el-tag>
+          </div>
+        </div>
+        <div class="weather-forecast" v-if="weatherData.forecast && weatherData.forecast.length">
+          <div class="forecast-title">未来3天预报</div>
+          <div class="forecast-list">
+            <div class="forecast-item" v-for="f in weatherData.forecast" :key="f.date">
+              <div class="forecast-date">{{ formatForecastDate(f.date) }}</div>
+              <div class="forecast-text">{{ f.textDay }}</div>
+              <div class="forecast-temp">{{ f.tempMin }}° ~ {{ f.tempMax }}°</div>
+              <div class="forecast-wind">{{ f.windDirDay }} {{ f.windScaleDay }}级</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <el-divider />
       <h3>预订门票</h3>
       <el-form :model="form" inline>
@@ -99,7 +128,7 @@ import { ref, reactive, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { ChatDotSquare } from '@element-plus/icons-vue'
-import { pub, user, coupon as couponApi } from '../../api/modules'
+import { pub, user, coupon as couponApi, weather } from '../../api/modules'
 import { useUserStore } from '../../store/user'
 
 const route = useRoute()
@@ -123,6 +152,7 @@ const commentQuery = reactive({ page: 1, size: 10 })
 const commentForm = reactive({ rating: 5, content: '' })
 const submitting = ref(false)
 const avgRating = ref(0)
+const weatherData = ref(null)
 
 onMounted(async () => {
   const id = route.params.id
@@ -136,6 +166,7 @@ onMounted(async () => {
   loadComments(1)
   refreshRating()
   calcPrice()
+  loadWeather()
 })
 
 async function loadCouponInfo() {
@@ -234,4 +265,69 @@ async function refreshRating() {
 function scrollToForm() {
   document.querySelector('.comment-form')?.scrollIntoView({ behavior: 'smooth' })
 }
+
+async function loadWeather() {
+  if (!item.value?.city) return
+  try {
+    const res = await weather.full(item.value.city)
+    weatherData.value = res.data
+  } catch (e) {}
+}
+
+function aqiTagType(level) {
+  if (level === '1') return 'success'
+  if (level === '2') return ''
+  if (level === '3') return 'warning'
+  return 'danger'
+}
+
+function formatForecastDate(dateStr) {
+  if (!dateStr) return ''
+  const d = new Date(dateStr)
+  const days = ['周日', '周一', '周二', '周三', '周四', '周五', '周六']
+  return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + days[d.getDay()]
+}
 </script>
+
+<style scoped>
+.weather-card {
+  margin-top: 16px;
+  padding: 16px;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  border-radius: 12px;
+  color: #fff;
+}
+.weather-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+.weather-title { font-size: 16px; font-weight: 700; }
+.weather-city { font-size: 13px; opacity: 0.8; }
+.weather-current {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+.weather-temp { font-size: 36px; font-weight: 700; }
+.weather-info { flex: 1; }
+.weather-text { font-size: 15px; font-weight: 600; margin-bottom: 4px; }
+.weather-detail { font-size: 12px; opacity: 0.85; }
+.weather-aqi { margin-left: auto; }
+.forecast-title { font-size: 13px; font-weight: 600; margin-bottom: 8px; opacity: 0.9; }
+.forecast-list { display: flex; gap: 8px; }
+.forecast-item {
+  flex: 1;
+  background: rgba(255,255,255,0.15);
+  border-radius: 8px;
+  padding: 10px;
+  text-align: center;
+  font-size: 12px;
+}
+.forecast-date { font-weight: 600; margin-bottom: 4px; }
+.forecast-text { margin-bottom: 4px; }
+.forecast-temp { font-weight: 600; margin-bottom: 2px; }
+.forecast-wind { opacity: 0.8; font-size: 11px; }
+</style>

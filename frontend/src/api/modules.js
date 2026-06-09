@@ -92,6 +92,15 @@ export const routeOptimize = {
   spots: (city) => http.get('/route-optimize/spots', { params: { city } })
 }
 
+export const weather = {
+  current: (city) => http.get('/weather/now', { params: { city } }),
+  forecast: (city) => http.get('/weather/forecast', { params: { city } }),
+  air: (city) => http.get('/weather/air', { params: { city } }),
+  full: (city) => http.get('/weather/full', { params: { city } }),
+  stats: () => http.get('/weather/stats'),
+  clearCache: () => http.post('/weather/cache/clear')
+}
+
 export const notification = {
   list: (params) => http.get('/user/notification/list', { params }),
   unreadCount: () => http.get('/user/notification/unread-count'),

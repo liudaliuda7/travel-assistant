@@ -73,6 +73,7 @@ const routes = [
       { path: 'notifications', component: () => import('../views/admin/Notifications.vue') },
       { path: 'recommend', component: () => import('../views/admin/RecommendManage.vue') },
       { path: 'coupon-manage', component: () => import('../views/admin/CouponManage.vue') },
+      { path: 'weather-config', component: () => import('../views/admin/WeatherConfig.vue') },
       { path: 'profile', component: () => import('../views/admin/AdminProfile.vue') }
     ]
   },
