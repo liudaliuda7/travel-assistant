@@ -68,7 +68,7 @@ public class I18nController {
         return Result.success();
     }
 
-    @DeleteMapping("/{id}")
+    @DeleteMapping("/delete/{id}")
     public Result<Void> delete(@PathVariable Long id) {
         translationMapper.deleteById(id);
         return Result.success();

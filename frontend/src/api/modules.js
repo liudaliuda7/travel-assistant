@@ -213,7 +213,7 @@ export const admin = {
     list: (params) => http.get('/admin/i18n/list', { params }),
     save: (data) => http.post('/admin/i18n/save', data),
     batchSave: (data) => http.post('/admin/i18n/batch-save', data),
-    remove: (id) => http.delete('/admin/i18n/' + id),
+    remove: (id) => http.delete('/admin/i18n/delete/' + id),
     stats: () => http.get('/admin/i18n/stats'),
     export: (locale) => http.get('/admin/i18n/export/' + locale)
   }
