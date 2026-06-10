@@ -2,23 +2,24 @@
   <div>
     <header class="front-header">
       <div class="front-header-inner">
-        <div class="brand">🌏 智能旅游助手</div>
+        <div class="brand">🌏 {{ $t('nav.brand') }}</div>
         <nav class="nav-links">
-          <router-link to="/front/home" :class="{active: $route.path === '/front/home'}">首页</router-link>
-          <router-link to="/front/scenic" :class="{active: $route.path.startsWith('/front/scenic')}">景点</router-link>
-          <router-link to="/front/hotel" :class="{active: $route.path.startsWith('/front/hotel')}">酒店</router-link>
-          <router-link to="/front/route" :class="{active: $route.path.startsWith('/front/route')}">旅游路线</router-link>
-          <router-link to="/front/share" :class="{active: $route.path.startsWith('/front/share')}">地方分享</router-link>
-          <router-link to="/front/note" :class="{active: $route.path.startsWith('/front/note')}">游记攻略</router-link>
-          <router-link to="/front/food" :class="{active: $route.path.startsWith('/front/food')}">美食</router-link>
-          <router-link to="/front/news" :class="{active: $route.path.startsWith('/front/news')}">新闻资讯</router-link>
-          <router-link to="/front/ai" :class="{active: $route.path === '/front/ai'}">AI助手</router-link>
-          <router-link to="/front/route-map" :class="{active: $route.path === '/front/route-map'}">路线地图</router-link>
-          <router-link to="/front/coupon-center" :class="{active: $route.path === '/front/coupon-center'}">领券中心</router-link>
-          <router-link to="/front/feed" :class="{active: $route.path === '/front/feed'}">好友动态</router-link>
-          <router-link to="/front/room" :class="{active: $route.path.startsWith('/front/room')}">行程规划</router-link>
+          <router-link to="/front/home" :class="{active: $route.path.endsWith('/front/home')}">{{ $t('nav.home') }}</router-link>
+          <router-link to="/front/scenic" :class="{active: $route.path.includes('/front/scenic')}">{{ $t('nav.scenic') }}</router-link>
+          <router-link to="/front/hotel" :class="{active: $route.path.includes('/front/hotel')}">{{ $t('nav.hotel') }}</router-link>
+          <router-link to="/front/route" :class="{active: $route.path.includes('/front/route')}">{{ $t('nav.route') }}</router-link>
+          <router-link to="/front/share" :class="{active: $route.path.includes('/front/share')}">{{ $t('nav.share') }}</router-link>
+          <router-link to="/front/note" :class="{active: $route.path.includes('/front/note')}">{{ $t('nav.note') }}</router-link>
+          <router-link to="/front/food" :class="{active: $route.path.includes('/front/food')}">{{ $t('nav.food') }}</router-link>
+          <router-link to="/front/news" :class="{active: $route.path.includes('/front/news')}">{{ $t('nav.news') }}</router-link>
+          <router-link to="/front/ai" :class="{active: $route.path.endsWith('/front/ai')}">{{ $t('nav.ai') }}</router-link>
+          <router-link to="/front/route-map" :class="{active: $route.path.endsWith('/front/route-map')}">{{ $t('nav.routeMap') }}</router-link>
+          <router-link to="/front/coupon-center" :class="{active: $route.path.endsWith('/front/coupon-center')}">{{ $t('nav.couponCenter') }}</router-link>
+          <router-link to="/front/feed" :class="{active: $route.path.endsWith('/front/feed')}">{{ $t('nav.feed') }}</router-link>
+          <router-link to="/front/room" :class="{active: $route.path.includes('/front/room')}">{{ $t('nav.room') }}</router-link>
         </nav>
         <div class="user-area">
+          <LanguageSwitcher />
           <template v-if="store.isLogin">
             <el-badge :value="notifStore.unreadCount" :hidden="notifStore.unreadCount === 0" :max="99" class="notif-badge">
               <el-icon :size="20" style="cursor:pointer" @click="$router.push('/front/me/notifications')"><Bell /></el-icon>
@@ -29,16 +30,16 @@
               </span>
               <template #dropdown>
                 <el-dropdown-menu>
-                  <el-dropdown-item @click="$router.push('/front/me')">个人中心</el-dropdown-item>
-                  <el-dropdown-item v-if="store.isAdmin" @click="$router.push('/admin')">后台管理</el-dropdown-item>
-                  <el-dropdown-item divided @click="logout">退出登录</el-dropdown-item>
+                  <el-dropdown-item @click="$router.push('/front/me')">{{ $t('nav.personalCenter') }}</el-dropdown-item>
+                  <el-dropdown-item v-if="store.isAdmin" @click="$router.push('/admin')">{{ $t('nav.adminPanel') }}</el-dropdown-item>
+                  <el-dropdown-item divided @click="logout">{{ $t('nav.logout') }}</el-dropdown-item>
                 </el-dropdown-menu>
               </template>
             </el-dropdown>
           </template>
           <template v-else>
-            <el-button text @click="$router.push('/login')">登录</el-button>
-            <el-button type="primary" size="small" @click="$router.push('/login?tab=register')">注册</el-button>
+            <el-button text @click="$router.push('/login')">{{ $t('common.login') }}</el-button>
+            <el-button type="primary" size="small" @click="$router.push('/login?tab=register')">{{ $t('common.register') }}</el-button>
           </template>
         </div>
       </div>
@@ -47,12 +48,12 @@
       <router-view />
     </main>
     <div class="ai-fab">
-      <el-button type="primary" round circle size="large" @click="$router.push('/front/ai')" title="智能AI助手">
+      <el-button type="primary" round circle size="large" @click="$router.push('/front/ai')" :title="$t('nav.aiFab')">
         🤖
       </el-button>
     </div>
     <footer class="front-footer">
-      © 2026 智能旅游助手 · Demo by SpringBoot + Vue
+      {{ $t('nav.footer') }}
     </footer>
   </div>
 </template>
@@ -62,6 +63,7 @@ import { onMounted, watch } from 'vue'
 import { useUserStore } from '../store/user'
 import { useNotificationStore } from '../store/notification'
 import { useRouter } from 'vue-router'
+import LanguageSwitcher from '../components/LanguageSwitcher.vue'
 const store = useUserStore()
 const notifStore = useNotificationStore()
 const router = useRouter()
@@ -94,5 +96,10 @@ async function logout() {
   margin-right: 16px;
   display: inline-flex;
   align-items: center;
+}
+.user-area {
+  display: flex;
+  align-items: center;
+  gap: 12px;
 }
 </style>

@@ -6,11 +6,11 @@
             @click="activeTab = tab.value">{{ tab.label }}</span>
     </div>
     <div class="library-search">
-      <el-input v-model="keyword" placeholder="搜索..." size="small" clearable @input="onSearch" />
+      <el-input v-model="keyword" :placeholder="$t('common.searchPlaceholder')" size="small" clearable @input="onSearch" />
     </div>
     <div class="library-list" v-loading="loading">
       <ResourceCard v-for="item in list" :key="activeTab + '-' + item.id" :item="item" :type="activeTab" />
-      <div v-if="!loading && list.length === 0" class="empty-tip">暂无数据</div>
+      <div v-if="!loading && list.length === 0" class="empty-tip">{{ $t('common.noData') }}</div>
     </div>
     <div class="library-pagination" v-if="total > pageSize">
       <el-pagination small layout="prev, pager, next" :total="total" :page-size="pageSize" v-model:current-page="page" @current-change="loadData" />
@@ -20,13 +20,16 @@
 
 <script setup>
 import { ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { pub } from '../../../api/modules'
 import ResourceCard from './ResourceCard.vue'
 
+const { t } = useI18n()
+
 const tabs = [
-  { label: '景点', value: 'SCENIC' },
-  { label: '酒店', value: 'HOTEL' },
-  { label: '美食', value: 'FOOD' }
+  { label: t('common.type.scenic'), value: 'SCENIC' },
+  { label: t('common.type.hotel'), value: 'HOTEL' },
+  { label: t('common.type.food'), value: 'FOOD' }
 ]
 
 const activeTab = ref('SCENIC')

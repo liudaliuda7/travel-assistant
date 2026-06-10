@@ -3,6 +3,7 @@ package com.travel.controller;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.travel.common.BusinessException;
 import com.travel.common.CurrentUserHolder;
+import com.travel.common.ErrorCode;
 import com.travel.common.Result;
 import com.travel.common.TokenStore;
 import com.travel.entity.SysUser;
@@ -26,17 +27,17 @@ public class AuthController {
         String password = body.getOrDefault("password", "").trim();
         String role = body.getOrDefault("role", "USER").trim();
         if (username.isEmpty() || password.isEmpty()) {
-            throw new BusinessException("用户名或密码不能为空");
+            throw new BusinessException(ErrorCode.AUTH_003, "用户名或密码不能为空");
         }
         SysUser user = userMapper.selectOne(new QueryWrapper<SysUser>().eq("username", username));
         if (user == null || !password.equals(user.getPassword())) {
-            throw new BusinessException("用户名或密码错误");
+            throw new BusinessException(ErrorCode.AUTH_004, "用户名或密码错误");
         }
         if (user.getStatus() != null && user.getStatus() == 0) {
-            throw new BusinessException("账号已被禁用");
+            throw new BusinessException(ErrorCode.AUTH_005, "账号已被禁用");
         }
         if ("ADMIN".equalsIgnoreCase(role) && !"ADMIN".equalsIgnoreCase(user.getRole())) {
-            throw new BusinessException("非管理员账号，无法登录后台");
+            throw new BusinessException(ErrorCode.AUTH_006, "非管理员账号，无法登录后台");
         }
         String token = tokenStore.issue(user);
         Map<String, Object> data = new HashMap<>();
@@ -50,10 +51,10 @@ public class AuthController {
     public Result<SysUser> register(@RequestBody SysUser body) {
         if (body.getUsername() == null || body.getUsername().isEmpty()
                 || body.getPassword() == null || body.getPassword().isEmpty()) {
-            throw new BusinessException("用户名和密码必填");
+            throw new BusinessException(ErrorCode.AUTH_008, "用户名和密码必填");
         }
         Long count = userMapper.selectCount(new QueryWrapper<SysUser>().eq("username", body.getUsername()));
-        if (count > 0) throw new BusinessException("用户名已存在");
+        if (count > 0) throw new BusinessException(ErrorCode.AUTH_007, "用户名已存在");
         SysUser u = new SysUser();
         u.setUsername(body.getUsername());
         u.setPassword(body.getPassword());
@@ -85,9 +86,9 @@ public class AuthController {
         SysUser u = CurrentUserHolder.require();
         String oldPwd = body.getOrDefault("oldPassword", "");
         String newPwd = body.getOrDefault("newPassword", "");
-        if (newPwd.length() < 6) throw new BusinessException("新密码至少6位");
+        if (newPwd.length() < 6) throw new BusinessException(ErrorCode.AUTH_009, "新密码至少6位");
         SysUser db = userMapper.selectById(u.getId());
-        if (!oldPwd.equals(db.getPassword())) throw new BusinessException("原密码错误");
+        if (!oldPwd.equals(db.getPassword())) throw new BusinessException(ErrorCode.AUTH_010, "原密码错误");
         db.setPassword(newPwd);
         userMapper.updateById(db);
         tokenStore.update(db);

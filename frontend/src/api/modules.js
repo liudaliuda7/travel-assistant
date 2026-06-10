@@ -208,5 +208,13 @@ export const admin = {
     relations: () => http.get('/admin/social/relations'),
     abnormal: () => http.get('/admin/social/abnormal'),
     stats: () => http.get('/admin/social/user-stats')
+  },
+  i18n: {
+    list: (params) => http.get('/admin/i18n/list', { params }),
+    save: (data) => http.post('/admin/i18n/save', data),
+    batchSave: (data) => http.post('/admin/i18n/batch-save', data),
+    remove: (id) => http.delete('/admin/i18n/' + id),
+    stats: () => http.get('/admin/i18n/stats'),
+    export: (locale) => http.get('/admin/i18n/export/' + locale)
   }
 }

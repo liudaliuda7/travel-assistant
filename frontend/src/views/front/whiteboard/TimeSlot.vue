@@ -3,14 +3,17 @@
     <div class="slot-header">{{ slotLabel }}</div>
     <div class="slot-items">
       <SlotItem v-for="item in items" :key="item.id" :item="item" @remove="$emit('removeItem', $event)" />
-      <div v-if="items.length === 0" class="slot-empty">拖拽添加</div>
+      <div v-if="items.length === 0" class="slot-empty">{{ $t('room.whiteboard.dragToAdd') }}</div>
     </div>
   </div>
 </template>
 
 <script setup>
 import { ref, computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 import SlotItem from './SlotItem.vue'
+
+const { t } = useI18n()
 
 const props = defineProps({
   dayIndex: { type: Number, required: true },
@@ -24,7 +27,7 @@ const isDragOver = ref(false)
 let dragCounter = 0
 
 const slotLabel = computed(() => {
-  const map = { MORNING: '上午', AFTERNOON: '下午', EVENING: '晚上' }
+  const map = { MORNING: t('common.morning'), AFTERNOON: t('common.afternoon'), EVENING: t('common.evening') }
   return map[props.timeSlot] || props.timeSlot
 })
 

@@ -1,15 +1,15 @@
 <template>
   <div class="page-container">
-    <div class="section-title">旅游路线</div>
+    <div class="section-title">{{ $t('route.title') }}</div>
     <el-card>
       <el-form inline>
-        <el-form-item label="搜索">
+        <el-form-item :label="$t('common.search')">
           <el-input v-model="q.keyword" clearable @keyup.enter="load(1)" />
         </el-form-item>
-        <el-form-item label="城市">
+        <el-form-item :label="$t('common.city')">
           <el-input v-model="q.city" clearable />
         </el-form-item>
-        <el-button type="primary" @click="load(1)">查询</el-button>
+        <el-button type="primary" @click="load(1)">{{ $t('common.query') }}</el-button>
       </el-form>
     </el-card>
     <div class="card-grid" style="margin-top:16px">
@@ -17,8 +17,8 @@
         <img class="card-cover" :src="r.cover" />
         <div class="card-body">
           <div class="card-title">{{ r.title }}</div>
-          <div class="card-meta">{{ r.city }} · {{ r.days }}日</div>
-          <div><span class="price">¥{{ r.price }}</span> 起 · ⭐ {{ r.rating }}</div>
+          <div class="card-meta">{{ r.city }} · {{ r.days }}{{ $t('common.dayUnit') }}</div>
+          <div><span class="price">¥{{ r.price }}</span> {{ $t('common.startingFrom') }} · ⭐ {{ r.rating }}</div>
         </div>
       </div>
     </div>

@@ -2,6 +2,7 @@ package com.travel.controller;
 
 import com.travel.common.BusinessException;
 import com.travel.common.CurrentUserHolder;
+import com.travel.common.ErrorCode;
 import com.travel.common.Result;
 import com.travel.entity.FeedComment;
 import com.travel.entity.SysUser;
@@ -22,9 +23,9 @@ public class SocialController {
     @PostMapping("/follow/{userId}")
     public Result<Void> follow(@PathVariable Long userId) {
         SysUser me = CurrentUserHolder.require();
-        if (me.getId().equals(userId)) throw new BusinessException("不能关注自己");
+        if (me.getId().equals(userId)) throw new BusinessException(ErrorCode.VAL_001, "不能关注自己");
         boolean ok = socialService.follow(me.getId(), userId);
-        if (!ok) throw new BusinessException("已关注该用户");
+        if (!ok) throw new BusinessException(ErrorCode.VAL_001, "已关注该用户");
         return Result.success();
     }
 
@@ -99,7 +100,7 @@ public class SocialController {
         String feedType = body.get("feedType");
         Long feedId = Long.valueOf(body.get("feedId"));
         String content = body.get("content");
-        if (content == null || content.trim().isEmpty()) throw new BusinessException("评论内容不能为空");
+        if (content == null || content.trim().isEmpty()) throw new BusinessException(ErrorCode.VAL_002, "评论内容不能为空");
         return Result.success(socialService.postFeedComment(me.getId(), feedType, feedId, content.trim()));
     }
 
@@ -108,7 +109,7 @@ public class SocialController {
         SysUser me = CurrentUserHolder.get();
         Long currentUserId = me != null ? me.getId() : null;
         Map<String, Object> profile = socialService.getUserProfile(userId, currentUserId);
-        if (profile == null) throw new BusinessException("用户不存在");
+        if (profile == null) throw new BusinessException(ErrorCode.RES_001, "用户不存在");
         return Result.success(profile);
     }
 }

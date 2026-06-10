@@ -1,6 +1,6 @@
 <template>
   <div class="page-container route-map-page">
-    <div class="section-title">智能路线优化</div>
+    <div class="section-title">{{ $t('route.map.title') }}</div>
 
     <div class="map-layout">
       <!-- Left: Spot Selection Panel -->
@@ -8,13 +8,13 @@
         <el-card class="panel-card">
           <template #header>
             <div class="panel-header clickable" @click="panelSpotExpanded = !panelSpotExpanded">
-              <span>选择景点</span>
+              <span>{{ $t('route.map.selectSpots') }}</span>
               <el-icon class="collapse-arrow" :class="{ collapsed: !panelSpotExpanded }"><ArrowUp /></el-icon>
             </div>
           </template>
 
           <div v-show="panelSpotExpanded" class="panel-body">
-            <el-select v-model="selectedCity" placeholder="选择城市" @change="loadSpots" style="width:100%;margin-bottom:12px">
+            <el-select v-model="selectedCity" :placeholder="$t('route.map.selectCity')" @change="loadSpots" style="width:100%;margin-bottom:12px">
               <el-option v-for="c in cities" :key="c" :label="c" :value="c" />
             </el-select>
 
@@ -30,7 +30,7 @@
                 <div class="spot-info">
                   <div class="spot-name">{{ spot.name }}</div>
                   <div class="spot-meta">
-                    <el-tag size="small" type="info">{{ spot.level || '景区' }}</el-tag>
+                    <el-tag size="small" type="info">{{ spot.level || $t('route.map.scenicDefault') }}</el-tag>
                     <span class="spot-rating">★ {{ spot.rating }}</span>
                   </div>
                   <div class="spot-time">{{ spot.openTime }}</div>
@@ -41,7 +41,7 @@
 
             <div class="panel-actions">
               <el-button type="primary" :disabled="selectedSpots.length < 2" @click="optimizeRoute" :loading="optimizing">
-                智能优化路线 ({{ selectedSpots.length }})
+                {{ $t('route.map.optimizeBtn') }} ({{ selectedSpots.length }})
               </el-button>
             </div>
           </div>
@@ -51,9 +51,9 @@
         <el-card v-if="routeResult" class="panel-card route-order-card">
           <template #header>
             <div class="panel-header clickable" @click="panelRouteExpanded = !panelRouteExpanded">
-              <span>路线顺序</span>
+              <span>{{ $t('route.map.routeOrder') }}</span>
               <div style="display:flex;align-items:center;gap:8px">
-                <el-tag type="success" size="small">可拖拽调整</el-tag>
+                <el-tag type="success" size="small">{{ $t('route.map.draggable') }}</el-tag>
                 <el-icon class="collapse-arrow" :class="{ collapsed: !panelRouteExpanded }"><ArrowUp /></el-icon>
               </div>
             </div>
@@ -62,11 +62,11 @@
           <div v-show="panelRouteExpanded">
             <div class="route-stats">
               <div class="stat-item">
-                <span class="stat-label">总距离</span>
+                <span class="stat-label">{{ $t('route.map.totalDistance') }}</span>
                 <span class="stat-value">{{ routeResult.totalDistance }} km</span>
               </div>
               <div class="stat-item">
-                <span class="stat-label">预计耗时</span>
+                <span class="stat-label">{{ $t('route.map.totalDuration') }}</span>
                 <span class="stat-value">{{ formatDuration(routeResult.totalDuration) }}</span>
               </div>
             </div>
@@ -87,7 +87,7 @@
                 <div class="order-info">
                   <div class="order-name">{{ node.name }}</div>
                   <div class="order-meta" v-if="node.distanceToNext">
-                    → {{ node.distanceToNext }}km · {{ node.durationToNext }}分钟
+                    → {{ node.distanceToNext }}km · {{ node.durationToNext }}{{ $t('common.minutes') }}
                   </div>
                 </div>
                 <el-icon class="drag-handle"><Rank /></el-icon>
@@ -101,9 +101,9 @@
       <div class="right-panel">
         <div id="amap-container" class="map-container"></div>
         <div v-if="routeResult" class="map-legend">
-          <span class="legend-item"><span class="legend-dot start"></span>起点</span>
-          <span class="legend-item"><span class="legend-dot end"></span>终点</span>
-          <span class="legend-item"><span class="legend-line"></span>推荐路线</span>
+          <span class="legend-item"><span class="legend-dot start"></span>{{ $t('route.map.start') }}</span>
+          <span class="legend-item"><span class="legend-dot end"></span>{{ $t('route.map.end') }}</span>
+          <span class="legend-item"><span class="legend-line"></span>{{ $t('route.map.recommendedRoute') }}</span>
         </div>
       </div>
     </div>
@@ -113,10 +113,12 @@
 <script setup>
 import { ref, onMounted, onUnmounted, nextTick, watch } from 'vue'
 import { useRoute } from 'vue-router'
+import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'
 import { CircleCheckFilled, Rank, ArrowUp } from '@element-plus/icons-vue'
 import { routeOptimize } from '../../api/modules'
 
+const { t } = useI18n()
 const route = useRoute()
 const cities = ['北京', '杭州', '上海', '三亚', '黄山', '张家界', '上饶', '昆明']
 const selectedCity = ref('')
@@ -229,9 +231,9 @@ function addSpotMarkers() {
         <div style="padding:8px;min-width:160px">
           <div style="font-weight:700;margin-bottom:4px">${spot.name}</div>
           <div style="font-size:12px;color:#666">
-            <div>开放时间：${spot.openTime || '暂无'}</div>
-            <div>门票：${spot.ticketPrice > 0 ? '¥' + spot.ticketPrice : '免费'}</div>
-            <div>评分：★ ${spot.rating}</div>
+            <div>${t('scenic.openTime')}：${spot.openTime || t('common.none')}</div>
+            <div>${t('route.map.ticket')}${spot.ticketPrice > 0 ? '¥' + spot.ticketPrice : t('common.free')}</div>
+            <div>${t('common.rating')}：★ ${spot.rating}</div>
           </div>
         </div>
       `)
@@ -276,9 +278,9 @@ async function optimizeRoute() {
     drawRoute()
     panelSpotExpanded.value = false
     panelRouteExpanded.value = true
-    ElMessage.success('路线优化完成')
+    ElMessage.success(t('route.map.optimizeSuccess'))
   } catch (e) {
-    ElMessage.error('路线优化失败')
+    ElMessage.error(t('route.map.optimizeFailed'))
   } finally {
     optimizing.value = false
   }
@@ -289,12 +291,12 @@ function drawRoute() {
 
   clearMapOverlays()
 
-  const route = routeResult.value.route
-  const path = route.map(n => [parseFloat(n.longitude), parseFloat(n.latitude)])
+  const routeData = routeResult.value.route
+  const path = routeData.map(n => [parseFloat(n.longitude), parseFloat(n.latitude)])
 
-  route.forEach((node, idx) => {
+  routeData.forEach((node, idx) => {
     const isStart = idx === 0
-    const isEnd = idx === route.length - 1
+    const isEnd = idx === routeData.length - 1
     let bgColor = '#409EFF'
     if (isStart) bgColor = '#67C23A'
     if (isEnd) bgColor = '#F56C6C'
@@ -309,14 +311,14 @@ function drawRoute() {
       const pos = marker.getPosition()
       map.setCenter(pos)
       map.setZoom(Math.max(map.getZoom(), 13))
-      const timeInfo = node.arriveTime ? `<div>预计到达：${node.arriveTime}</div>` : ''
-      const distInfo = node.distanceToNext ? `<div>到下一站：${node.distanceToNext}km · ${node.durationToNext}分钟</div>` : ''
+      const timeInfo = node.arriveTime ? `<div>${t('route.map.arriveTime')}${node.arriveTime}</div>` : ''
+      const distInfo = node.distanceToNext ? `<div>${t('route.map.toNextStop')}${node.distanceToNext}km · ${node.durationToNext}${t('common.minutes')}</div>` : ''
       infoWindow.setContent(`
         <div style="padding:8px;min-width:180px">
           <div style="font-weight:700;margin-bottom:4px">${idx + 1}. ${node.name}</div>
           <div style="font-size:12px;color:#666">
             ${timeInfo}
-            <div>门票：${node.ticketPrice > 0 ? '¥' + node.ticketPrice : '免费'}</div>
+            <div>${t('route.map.ticket')}${node.ticketPrice > 0 ? '¥' + node.ticketPrice : t('common.free')}</div>
             ${distInfo}
           </div>
         </div>
@@ -353,18 +355,18 @@ function onDragOver(idx, e) {
 
 async function onDrop(idx) {
   if (dragIdx.value === idx) return
-  const route = [...routeResult.value.route]
-  const [moved] = route.splice(dragIdx.value, 1)
-  route.splice(idx, 0, moved)
+  const routeData = [...routeResult.value.route]
+  const [moved] = routeData.splice(dragIdx.value, 1)
+  routeData.splice(idx, 0, moved)
 
   // Recalculate with new order
-  const spotIds = route.map(n => n.spotId)
+  const spotIds = routeData.map(n => n.spotId)
   try {
     const res = await routeOptimize.calculate({ spotIds })
     routeResult.value = res.data
     drawRoute()
   } catch (e) {
-    ElMessage.error('重新计算路线失败')
+    ElMessage.error(t('route.map.recalcFailed'))
   }
   dragIdx.value = -1
   dragOverIdx.value = -1
@@ -376,11 +378,11 @@ function onDragEnd() {
 }
 
 function formatDuration(minutes) {
-  if (!minutes) return '0分钟'
+  if (!minutes) return '0' + t('common.minutes')
   const h = Math.floor(minutes / 60)
   const m = minutes % 60
-  if (h > 0) return `${h}小时${m > 0 ? m + '分钟' : ''}`
-  return `${m}分钟`
+  if (h > 0) return `${h}${t('common.hours')}${m > 0 ? m + t('common.minutes') : ''}`
+  return `${m}${t('common.minutes')}`
 }
 </script>
 

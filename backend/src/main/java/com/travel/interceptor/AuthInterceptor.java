@@ -37,13 +37,13 @@ public class AuthInterceptor implements HandlerInterceptor {
         if (user == null) {
             response.setStatus(401);
             response.setContentType("application/json;charset=UTF-8");
-            response.getWriter().write("{\"code\":401,\"message\":\"未登录或登录已过期\"}");
+            response.getWriter().write("{\"code\":401,\"errorCode\":\"AUTH_001\",\"message\":\"未登录或登录已过期\"}");
             return false;
         }
         if (adminPath && !"ADMIN".equalsIgnoreCase(user.getRole())) {
             response.setStatus(403);
             response.setContentType("application/json;charset=UTF-8");
-            response.getWriter().write("{\"code\":403,\"message\":\"无权限\"}");
+            response.getWriter().write("{\"code\":403,\"errorCode\":\"AUTH_002\",\"message\":\"无权限\"}");
             return false;
         }
         request.setAttribute("currentUser", user);

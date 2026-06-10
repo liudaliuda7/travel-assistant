@@ -4,108 +4,108 @@
       <img class="detail-cover" :src="item.cover" />
       <h2 style="margin:16px 0 8px">{{ item.name }}</h2>
       <div class="tag-row">
-        <el-tag>{{ item.typeName || '景点' }}</el-tag>
+        <el-tag>{{ item.typeName || $t('common.type.scenic') }}</el-tag>
         <el-tag type="success">{{ item.level }}</el-tag>
         <el-tag type="info">⭐ {{ item.rating }}</el-tag>
       </div>
-      <div style="color:#666"><b>地址：</b>{{ item.address }}</div>
-      <div style="color:#666"><b>开放时间：</b>{{ item.openTime }}</div>
-      <div style="color:#666;margin:8px 0"><b>简介：</b>{{ item.description }}</div>
-      <div style="margin-top:12px"><span class="price" style="font-size:22px">¥{{ item.ticketPrice }}</span> /人</div>
+      <div style="color:#666"><b>{{ $t('common.address') }}：</b>{{ item.address }}</div>
+      <div style="color:#666"><b>{{ $t('scenic.openTime') }}：</b>{{ item.openTime }}</div>
+      <div style="color:#666;margin:8px 0"><b>{{ $t('common.description') }}：</b>{{ item.description }}</div>
+      <div style="margin-top:12px"><span class="price" style="font-size:22px">¥{{ item.ticketPrice }}</span> {{ $t('scenic.perPerson') }}</div>
 
       <!-- Weather Card -->
       <div class="weather-card" v-if="weatherData">
         <div class="weather-card-header">
-          <span class="weather-title">🌤 实时天气</span>
+          <span class="weather-title">🌤 {{ $t('scenic.weather.realtime') }}</span>
           <span class="weather-city">{{ weatherData.current?.city }}</span>
         </div>
         <div class="weather-current" v-if="weatherData.current">
           <div class="weather-temp">{{ weatherData.current.temp }}°C</div>
           <div class="weather-info">
             <div class="weather-text">{{ weatherData.current.text }}</div>
-            <div class="weather-detail">体感 {{ weatherData.current.feelsLike }}°C · {{ weatherData.current.windDir }} {{ weatherData.current.windScale }}级 · 湿度 {{ weatherData.current.humidity }}%</div>
+            <div class="weather-detail">{{ $t('scenic.weather.feelsLike') }} {{ weatherData.current.feelsLike }}°C · {{ weatherData.current.windDir }} {{ weatherData.current.windScale }}{{ $t('common.level') }} · {{ $t('scenic.weather.humidity') }} {{ weatherData.current.humidity }}%</div>
           </div>
           <div class="weather-aqi" v-if="weatherData.air">
             <el-tag :type="aqiTagType(weatherData.air.level)" size="small">AQI {{ weatherData.air.aqi }} {{ weatherData.air.category }}</el-tag>
           </div>
         </div>
         <div class="weather-forecast" v-if="weatherData.forecast && weatherData.forecast.length">
-          <div class="forecast-title">未来3天预报</div>
+          <div class="forecast-title">{{ $t('scenic.weather.forecast3days') }}</div>
           <div class="forecast-list">
             <div class="forecast-item" v-for="f in weatherData.forecast" :key="f.date">
               <div class="forecast-date">{{ formatForecastDate(f.date) }}</div>
               <div class="forecast-text">{{ f.textDay }}</div>
               <div class="forecast-temp">{{ f.tempMin }}° ~ {{ f.tempMax }}°</div>
-              <div class="forecast-wind">{{ f.windDirDay }} {{ f.windScaleDay }}级</div>
+              <div class="forecast-wind">{{ f.windDirDay }} {{ f.windScaleDay }}{{ $t('common.level') }}</div>
             </div>
           </div>
         </div>
       </div>
 
       <el-divider />
-      <h3>预订门票</h3>
+      <h3>{{ $t('scenic.bookTicket') }}</h3>
       <el-form :model="form" inline>
-        <el-form-item label="日期">
-          <el-date-picker v-model="form.visitDate" type="date" value-format="YYYY-MM-DD" placeholder="选择日期" />
+        <el-form-item :label="$t('common.date')">
+          <el-date-picker v-model="form.visitDate" type="date" value-format="YYYY-MM-DD" :placeholder="$t('common.selectDate')" />
         </el-form-item>
-        <el-form-item label="人数">
+        <el-form-item :label="$t('scenic.personCount')">
           <el-input-number v-model="form.num" :min="1" :max="10" />
         </el-form-item>
-        <el-form-item label="联系人">
-          <el-input v-model="form.contactName" placeholder="姓名" />
+        <el-form-item :label="$t('common.contactName')">
+          <el-input v-model="form.contactName" />
         </el-form-item>
-        <el-form-item label="电话">
-          <el-input v-model="form.contactPhone" placeholder="手机号" />
+        <el-form-item :label="$t('common.phone')">
+          <el-input v-model="form.contactPhone" :placeholder="$t('common.phoneNumber')" />
         </el-form-item>
       </el-form>
       <div style="margin:12px 0;padding:12px;background:#f9f9f9;border-radius:8px" v-if="store.isLogin">
         <div style="margin-bottom:8px">
-          <span style="font-weight:600">优惠券：</span>
-          <el-select v-model="form.userCouponId" placeholder="选择优惠券" clearable style="width:280px" @change="calcPrice">
-            <el-option v-for="uc in usableCoupons" :key="uc.id" :value="uc.id" :label="uc.couponName + ' (省¥' + calcCouponSave(uc) + ')'">
+          <span style="font-weight:600">{{ $t('coupon.label') }}</span>
+          <el-select v-model="form.userCouponId" :placeholder="$t('coupon.select')" clearable style="width:280px" @change="calcPrice">
+            <el-option v-for="uc in usableCoupons" :key="uc.id" :value="uc.id" :label="uc.couponName + ' (' + $t('coupon.saveMoney', { amount: calcCouponSave(uc) }) + ')'">
               <span>{{ uc.couponName }}</span>
               <span style="float:right;color:#f56c6c">-¥{{ calcCouponSave(uc) }}</span>
             </el-option>
           </el-select>
         </div>
         <div style="margin-bottom:8px">
-          <span style="font-weight:600">积分抵扣：</span>
-          <el-checkbox v-model="usePoints" @change="calcPrice">使用积分</el-checkbox>
+          <span style="font-weight:600">{{ $t('coupon.pointsDeduct') }}</span>
+          <el-checkbox v-model="usePoints" @change="calcPrice">{{ $t('coupon.usePoints') }}</el-checkbox>
           <span v-if="usePoints" style="margin-left:8px;color:#999">
-            可用 {{ myPoints }} 积分（抵 ¥{{ (myPoints / 100).toFixed(2) }}）
+            {{ $t('coupon.pointsAvailable', { points: myPoints, amount: (myPoints / 100).toFixed(2) }) }}
           </span>
           <el-input-number v-if="usePoints" v-model="form.pointsToUse" :min="0" :max="maxPointsForOrder" :step="100" size="small" style="margin-left:8px" @change="calcPrice" />
         </div>
         <div style="font-size:16px;font-weight:600;color:#f56c6c">
-          实付金额：¥{{ finalPrice }}
-          <span v-if="totalDiscount > 0" style="font-size:12px;color:#67c23a;margin-left:8px">已优惠 ¥{{ totalDiscount }}</span>
+          {{ $t('coupon.finalPrice') }}¥{{ finalPrice }}
+          <span v-if="totalDiscount > 0" style="font-size:12px;color:#67c23a;margin-left:8px">{{ $t('coupon.discountSaved') }} ¥{{ totalDiscount }}</span>
         </div>
       </div>
       <div style="margin-top:12px">
-        <el-button type="primary" @click="book" :loading="booking">立即预订</el-button>
+        <el-button type="primary" @click="book" :loading="booking">{{ $t('common.bookNow') }}</el-button>
         <el-button :icon="favorited ? 'StarFilled' : 'Star'" :type="favorited ? 'warning' : ''" @click="toggleFav">
-          {{ favorited ? '已收藏' : '收藏' }}
+          {{ favorited ? $t('common.favorited') : $t('common.favorite') }}
         </el-button>
       </div>
     </el-card>
 
     <!-- Comment Section -->
     <el-card style="margin-top:16px">
-      <h3>景点评论 <span style="font-size:14px;color:#999">({{ commentTotal }}条 · 均分 {{ avgRating }})</span></h3>
+      <h3>{{ $t('scenic.comments.title') }} <span style="font-size:14px;color:#999">({{ commentTotal }}{{ $t('scenic.comments.stats') }} {{ avgRating }})</span></h3>
       <div class="comment-form" style="margin-bottom:20px;padding:16px;background:#f9f9f9;border-radius:8px">
         <div style="margin-bottom:8px">
-          <span style="margin-right:8px">我的评分：</span>
+          <span style="margin-right:8px">{{ $t('scenic.comments.myRating') }}</span>
           <el-rate v-model="commentForm.rating" :colors="['#99A9BF','#F7BA2A','#FF9900']" />
         </div>
-        <el-input v-model="commentForm.content" type="textarea" :rows="3" placeholder="分享您对这个景点的感受..." maxlength="500" show-word-limit />
+        <el-input v-model="commentForm.content" type="textarea" :rows="3" :placeholder="$t('scenic.comments.placeholder')" maxlength="500" show-word-limit />
         <div style="margin-top:8px;text-align:right">
-          <el-button type="primary" @click="submitComment" :loading="submitting">提交评论</el-button>
+          <el-button type="primary" @click="submitComment" :loading="submitting">{{ $t('scenic.comments.submit') }}</el-button>
         </div>
       </div>
       <div v-if="comments.length === 0" style="text-align:center;padding:40px 20px">
         <el-icon :size="48" style="color:#c0c4cc;margin-bottom:12px"><ChatDotSquare /></el-icon>
-        <div style="color:#999;margin-bottom:12px">暂无评论，快来发表第一条评论吧！</div>
-        <el-button type="primary" size="small" @click="scrollToForm">写评论</el-button>
+        <div style="color:#999;margin-bottom:12px">{{ $t('scenic.comments.empty') }}</div>
+        <el-button type="primary" size="small" @click="scrollToForm">{{ $t('scenic.comments.write') }}</el-button>
       </div>
       <div v-for="c in comments" :key="c.id" style="padding:12px 0;border-bottom:1px solid #f0f0f0">
         <div style="display:flex;align-items:center;margin-bottom:6px">
@@ -126,11 +126,13 @@
 <script setup>
 import { ref, reactive, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { useI18n } from 'vue-i18n'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { ChatDotSquare } from '@element-plus/icons-vue'
 import { pub, user, coupon as couponApi, weather } from '../../api/modules'
 import { useUserStore } from '../../store/user'
 
+const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
 const store = useUserStore()
@@ -213,7 +215,7 @@ async function loadComments(page) {
 
 async function ensureLogin() {
   if (!store.isLogin) {
-    await ElMessageBox.confirm('请先登录后再操作', '提示', { type: 'info' })
+    await ElMessageBox.confirm(t('common.loginRequired'), t('common.notice'), { type: 'info' })
     router.push('/login?redirect=' + route.fullPath)
     return false
   }
@@ -224,31 +226,31 @@ async function toggleFav() {
   if (!(await ensureLogin())) return
   const res = await user.toggleFavorite({ targetType: 'SCENIC', targetId: item.value.id })
   favorited.value = res.data.favorited
-  ElMessage.success(favorited.value ? '已收藏' : '已取消收藏')
+  ElMessage.success(favorited.value ? t('common.favAdded') : t('common.favRemoved'))
 }
 
 async function book() {
   if (!(await ensureLogin())) return
-  if (!form.visitDate) return ElMessage.warning('请选择日期')
+  if (!form.visitDate) return ElMessage.warning(t('scenic.selectDate'))
   booking.value = true
   try {
     const data = { scenicId: item.value.id, visitDate: form.visitDate, num: form.num, contactName: form.contactName, contactPhone: form.contactPhone }
     if (form.userCouponId) data.userCouponId = form.userCouponId
     if (usePoints.value && form.pointsToUse > 0) data.pointsToUse = form.pointsToUse
     await user.bookTicket(data)
-    ElMessage.success('预订成功！可在「个人中心-门票预订」查看')
+    ElMessage.success(t('scenic.bookSuccess'))
     loadCouponInfo()
   } finally { booking.value = false }
 }
 
 async function submitComment() {
   if (!(await ensureLogin())) return
-  if (!commentForm.content.trim()) return ElMessage.warning('请输入评论内容')
-  if (!commentForm.rating) return ElMessage.warning('请选择评分')
+  if (!commentForm.content.trim()) return ElMessage.warning(t('scenic.comments.contentRequired'))
+  if (!commentForm.rating) return ElMessage.warning(t('scenic.comments.ratingRequired'))
   submitting.value = true
   try {
     await user.postComment({ scenicId: item.value.id, rating: commentForm.rating, content: commentForm.content })
-    ElMessage.success('评论提交成功')
+    ElMessage.success(t('scenic.comments.submitSuccess'))
     commentForm.content = ''
     commentForm.rating = 5
     loadComments(1)
@@ -284,7 +286,7 @@ function aqiTagType(level) {
 function formatForecastDate(dateStr) {
   if (!dateStr) return ''
   const d = new Date(dateStr)
-  const days = ['周日', '周一', '周二', '周三', '周四', '周五', '周六']
+  const days = [t('common.weekdays.sun'), t('common.weekdays.mon'), t('common.weekdays.tue'), t('common.weekdays.wed'), t('common.weekdays.thu'), t('common.weekdays.fri'), t('common.weekdays.sat')]
   return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + days[d.getDay()]
 }
 </script>

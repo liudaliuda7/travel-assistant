@@ -1,33 +1,33 @@
 <template>
   <el-card>
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
-      <h3 style="margin:0">通知管理</h3>
+      <h3 style="margin:0">{{ $t('admin.notification.title') }}</h3>
       <div>
-        <el-input v-model="kw" placeholder="搜索标题" style="width:160px" @keyup.enter="load(1)" />
-        <el-select v-model="typeFilter" placeholder="类型" style="width:120px;margin-left:8px" clearable @change="load(1)">
-          <el-option label="全部" value="" />
-          <el-option label="订单通知" value="ORDER_STATUS" />
-          <el-option label="审核结果" value="ROUTE_AUDIT" />
-          <el-option label="房间通知" value="ROOM_INVITE" />
-          <el-option label="评论通知" value="COMMENT_REPLY" />
+        <el-input v-model="kw" :placeholder="$t('admin.notification.searchPlaceholder')" style="width:160px" @keyup.enter="load(1)" />
+        <el-select v-model="typeFilter" :placeholder="$t('common.type')" style="width:120px;margin-left:8px" clearable @change="load(1)">
+          <el-option :label="$t('common.all')" value="" />
+          <el-option :label="$t('admin.notification.typeOrder')" value="ORDER_STATUS" />
+          <el-option :label="$t('admin.notification.typeAudit')" value="ROUTE_AUDIT" />
+          <el-option :label="$t('admin.notification.typeRoom')" value="ROOM_INVITE" />
+          <el-option :label="$t('admin.notification.typeComment')" value="COMMENT_REPLY" />
         </el-select>
-        <el-button type="primary" @click="load(1)" style="margin-left:8px">查询</el-button>
+        <el-button type="primary" @click="load(1)" style="margin-left:8px">{{ $t('common.query') }}</el-button>
       </div>
     </div>
     <el-table :data="list" stripe border>
       <el-table-column prop="id" label="ID" width="60" />
-      <el-table-column prop="username" label="用户" width="100" />
-      <el-table-column label="类型" width="110" align="center">
+      <el-table-column prop="username" :label="$t('common.user')" width="100" />
+      <el-table-column :label="$t('common.type')" width="110" align="center">
         <template #default="{row}">
           <el-tag size="small">{{ typeLabel(row.type) }}</el-tag>
         </template>
       </el-table-column>
-      <el-table-column prop="title" label="标题" min-width="140" />
-      <el-table-column prop="content" label="内容" min-width="200" show-overflow-tooltip />
-      <el-table-column label="已读" width="60" align="center">
-        <template #default="{row}">{{ row.isRead === 1 ? '是' : '否' }}</template>
+      <el-table-column prop="title" :label="$t('common.title')" min-width="140" />
+      <el-table-column prop="content" :label="$t('common.content')" min-width="200" show-overflow-tooltip />
+      <el-table-column :label="$t('me.notifications.read')" width="60" align="center">
+        <template #default="{row}">{{ row.isRead === 1 ? $t('common.yes') : $t('common.no') }}</template>
       </el-table-column>
-      <el-table-column prop="createTime" label="时间" width="170" />
+      <el-table-column prop="createTime" :label="$t('common.time')" width="170" />
     </el-table>
     <el-pagination layout="prev, pager, next" :total="total" :page-size="size"
       :current-page="page" @current-change="load" style="margin-top:16px;justify-content:center" />
@@ -36,8 +36,10 @@
 
 <script setup>
 import { ref, onMounted } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { admin } from '../../api/modules'
 
+const { t } = useI18n()
 const list = ref([])
 const total = ref(0)
 const page = ref(1)
@@ -54,8 +56,8 @@ async function load(p = 1) {
   total.value = r.data.total
 }
 
-function typeLabel(t) {
-  return { ORDER_STATUS: '订单通知', ROUTE_AUDIT: '审核结果', ROOM_INVITE: '房间通知', COMMENT_REPLY: '评论通知' }[t] || t
+function typeLabel(tp) {
+  return { ORDER_STATUS: t('admin.notification.typeOrder'), ROUTE_AUDIT: t('admin.notification.typeAudit'), ROOM_INVITE: t('admin.notification.typeRoom'), COMMENT_REPLY: t('admin.notification.typeComment') }[tp] || tp
 }
 
 onMounted(() => load(1))

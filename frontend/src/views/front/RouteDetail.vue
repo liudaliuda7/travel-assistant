@@ -5,15 +5,15 @@
       <h2 style="margin:16px 0 8px">{{ item.title }}</h2>
       <div class="tag-row">
         <el-tag>{{ item.city }}</el-tag>
-        <el-tag type="success">{{ item.days }}日游</el-tag>
+        <el-tag type="success">{{ item.days }}{{ $t('route.dayTrip') }}</el-tag>
         <el-tag type="info">⭐ {{ item.rating }}</el-tag>
       </div>
-      <div style="color:#666;margin:8px 0"><b>简介：</b>{{ item.description }}</div>
-      <div style="color:#666;margin:8px 0;white-space:pre-wrap"><b>行程：</b>{{ item.detail }}</div>
-      <div><span class="price" style="font-size:22px">¥{{ item.price }}</span> 起</div>
+      <div style="color:#666;margin:8px 0"><b>{{ $t('common.description') }}：</b>{{ item.description }}</div>
+      <div style="color:#666;margin:8px 0;white-space:pre-wrap"><b>{{ $t('route.itinerary') }}</b>{{ item.detail }}</div>
+      <div><span class="price" style="font-size:22px">¥{{ item.price }}</span> {{ $t('common.startingFrom') }}</div>
       <el-divider />
-      <el-button type="primary" @click="addToPlan">加入我的路线规划</el-button>
-      <el-button :type="favorited ? 'warning' : ''" @click="toggleFav">{{ favorited ? '已收藏' : '收藏' }}</el-button>
+      <el-button type="primary" @click="addToPlan">{{ $t('route.addToPlan') }}</el-button>
+      <el-button :type="favorited ? 'warning' : ''" @click="toggleFav">{{ favorited ? $t('common.favorited') : $t('common.favorite') }}</el-button>
     </el-card>
   </div>
 </template>
@@ -21,10 +21,12 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { useI18n } from 'vue-i18n'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { pub, user } from '../../api/modules'
 import { useUserStore } from '../../store/user'
 
+const { t } = useI18n()
 const route = useRoute(); const router = useRouter(); const store = useUserStore()
 const item = ref(null); const favorited = ref(false)
 onMounted(async () => {
@@ -33,7 +35,7 @@ onMounted(async () => {
 })
 async function ensureLogin() {
   if (!store.isLogin) {
-    await ElMessageBox.confirm('请先登录后再操作', '提示', { type: 'info' })
+    await ElMessageBox.confirm(t('common.loginRequired'), t('common.notice'), { type: 'info' })
     router.push('/login?redirect=' + route.fullPath); return false
   }
   return true
@@ -42,17 +44,17 @@ async function toggleFav() {
   if (!(await ensureLogin())) return
   const r = await user.toggleFavorite({ targetType: 'ROUTE', targetId: item.value.id })
   favorited.value = r.data.favorited
-  ElMessage.success(favorited.value ? '已收藏' : '已取消收藏')
+  ElMessage.success(favorited.value ? t('common.favAdded') : t('common.favRemoved'))
 }
 async function addToPlan() {
   if (!(await ensureLogin())) return
   await user.savePlan({
-    title: item.value.title + ' (我的计划)',
+    title: item.value.title + t('route.myPlanSuffix'),
     city: item.value.city,
     detail: item.value.detail,
     status: 'DRAFT'
   })
-  ElMessage.success('已加入我的路线规划')
+  ElMessage.success(t('route.addedToPlan'))
   router.push('/front/me/plans')
 }
 </script>

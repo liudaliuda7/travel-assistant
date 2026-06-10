@@ -1,18 +1,18 @@
 <template>
   <div>
     <el-tabs v-model="activeTab" @tab-change="loadData">
-      <el-tab-pane label="用户画像分布" name="profiles">
+      <el-tab-pane :label="$t('admin.recommend.profilesTab')" name="profiles">
         <el-row :gutter="20">
           <el-col :span="8">
             <el-card>
-              <template #header>预算区间分布</template>
+              <template #header>{{ $t('admin.recommend.budgetDist') }}</template>
               <div class="chart-box">
                 <div v-for="(val, key) in profileData.budgetDistribution" :key="key" class="bar-item">
                   <span class="bar-label">{{ budgetLabel(key) }}</span>
                   <div class="bar-track">
                     <div class="bar-fill budget-bar" :style="{ width: barWidth(val, profileData.totalProfiles) }"></div>
                   </div>
-                  <span class="bar-val">{{ val }}人</span>
+                  <span class="bar-val">{{ val }}{{ $t('admin.recommend.persons') }}</span>
                 </div>
                 <el-empty v-if="!profileData.budgetDistribution || Object.keys(profileData.budgetDistribution).length === 0" :image-size="50" />
               </div>
@@ -20,14 +20,14 @@
           </el-col>
           <el-col :span="8">
             <el-card>
-              <template #header>出行风格分布</template>
+              <template #header>{{ $t('admin.recommend.styleDist') }}</template>
               <div class="chart-box">
                 <div v-for="(val, key) in profileData.styleDistribution" :key="key" class="bar-item">
                   <span class="bar-label">{{ key }}</span>
                   <div class="bar-track">
                     <div class="bar-fill style-bar" :style="{ width: barWidth(val, profileData.totalProfiles) }"></div>
                   </div>
-                  <span class="bar-val">{{ val }}人</span>
+                  <span class="bar-val">{{ val }}{{ $t('admin.recommend.persons') }}</span>
                 </div>
                 <el-empty v-if="!profileData.styleDistribution || Object.keys(profileData.styleDistribution).length === 0" :image-size="50" />
               </div>
@@ -35,14 +35,14 @@
           </el-col>
           <el-col :span="8">
             <el-card>
-              <template #header>城市偏好TOP</template>
+              <template #header>{{ $t('admin.recommend.cityTop') }}</template>
               <div class="chart-box">
                 <div v-for="(val, key) in sortedCities" :key="key" class="bar-item">
                   <span class="bar-label">{{ key }}</span>
                   <div class="bar-track">
                     <div class="bar-fill city-bar" :style="{ width: barWidth(val, maxCityVal) }"></div>
                   </div>
-                  <span class="bar-val">{{ val }}人</span>
+                  <span class="bar-val">{{ val }}{{ $t('admin.recommend.persons') }}</span>
                 </div>
                 <el-empty v-if="!profileData.cityDistribution || Object.keys(profileData.cityDistribution).length === 0" :image-size="50" />
               </div>
@@ -50,32 +50,32 @@
           </el-col>
         </el-row>
         <el-card style="margin-top:20px">
-          <template #header>画像概览</template>
+          <template #header>{{ $t('admin.recommend.profileOverview') }}</template>
           <el-descriptions :column="4" border>
-            <el-descriptions-item label="已建档用户数">{{ profileData.totalProfiles || 0 }}</el-descriptions-item>
+            <el-descriptions-item :label="$t('admin.recommend.profiledUsers')">{{ profileData.totalProfiles || 0 }}</el-descriptions-item>
           </el-descriptions>
         </el-card>
       </el-tab-pane>
 
-      <el-tab-pane label="推荐效果统计" name="stats">
+      <el-tab-pane :label="$t('admin.recommend.statsTab')" name="stats">
         <el-row :gutter="16" style="margin-bottom:20px">
           <el-col :span="4">
-            <el-statistic title="总行为数" :value="statsData.totalBehaviors || 0" />
+            <el-statistic :title="$t('admin.recommend.totalBehaviors')" :value="statsData.totalBehaviors || 0" />
           </el-col>
           <el-col :span="4">
-            <el-statistic title="浏览次数" :value="statsData.viewCount || 0" />
+            <el-statistic :title="$t('admin.recommend.viewCount')" :value="statsData.viewCount || 0" />
           </el-col>
           <el-col :span="4">
-            <el-statistic title="收藏次数" :value="statsData.favoriteCount || 0" />
+            <el-statistic :title="$t('admin.recommend.favoriteCount')" :value="statsData.favoriteCount || 0" />
           </el-col>
           <el-col :span="4">
-            <el-statistic title="下单次数" :value="statsData.orderCount || 0" />
+            <el-statistic :title="$t('admin.recommend.orderCount')" :value="statsData.orderCount || 0" />
           </el-col>
           <el-col :span="4">
-            <el-statistic title="不感兴趣" :value="statsData.dislikeCount || 0" />
+            <el-statistic :title="$t('admin.recommend.dislikeCount')" :value="statsData.dislikeCount || 0" />
           </el-col>
           <el-col :span="4">
-            <el-statistic title="推荐缓存数" :value="statsData.cachedRecommendations || 0" />
+            <el-statistic :title="$t('admin.recommend.cachedRecs')" :value="statsData.cachedRecommendations || 0" />
           </el-col>
         </el-row>
 
@@ -84,8 +84,8 @@
             <el-card shadow="hover">
               <div class="rate-card">
                 <div class="rate-value">{{ statsData.clickRate || 0 }}%</div>
-                <div class="rate-label">点击率</div>
-                <div class="rate-desc">浏览占总行为比例</div>
+                <div class="rate-label">{{ $t('admin.recommend.clickRate') }}</div>
+                <div class="rate-desc">{{ $t('admin.recommend.clickRateDesc') }}</div>
               </div>
             </el-card>
           </el-col>
@@ -93,8 +93,8 @@
             <el-card shadow="hover">
               <div class="rate-card">
                 <div class="rate-value" style="color:#67c23a">{{ statsData.conversionRate || 0 }}%</div>
-                <div class="rate-label">转化率</div>
-                <div class="rate-desc">下单/浏览比例</div>
+                <div class="rate-label">{{ $t('admin.recommend.conversionRate') }}</div>
+                <div class="rate-desc">{{ $t('admin.recommend.conversionDesc') }}</div>
               </div>
             </el-card>
           </el-col>
@@ -102,8 +102,8 @@
             <el-card shadow="hover">
               <div class="rate-card">
                 <div class="rate-value" style="color:#e6a23c">{{ statsData.favoriteRate || 0 }}%</div>
-                <div class="rate-label">收藏率</div>
-                <div class="rate-desc">收藏/浏览比例</div>
+                <div class="rate-label">{{ $t('admin.recommend.favoriteRate') }}</div>
+                <div class="rate-desc">{{ $t('admin.recommend.favoriteDesc') }}</div>
               </div>
             </el-card>
           </el-col>
@@ -112,19 +112,19 @@
         <el-card>
           <template #header>
             <div style="display:flex;justify-content:space-between;align-items:center">
-              <span>每日趋势</span>
+              <span>{{ $t('admin.recommend.dailyTrend') }}</span>
               <el-radio-group v-model="period" size="small" @change="loadStats">
-                <el-radio-button value="day">今日</el-radio-button>
-                <el-radio-button value="week">近一周</el-radio-button>
-                <el-radio-button value="month">近一月</el-radio-button>
+                <el-radio-button value="day">{{ $t('admin.recommend.today') }}</el-radio-button>
+                <el-radio-button value="week">{{ $t('admin.recommend.week') }}</el-radio-button>
+                <el-radio-button value="month">{{ $t('admin.recommend.month') }}</el-radio-button>
               </el-radio-group>
             </div>
           </template>
           <el-table :data="dailyTrendData" stripe style="width:100%">
-            <el-table-column prop="date" label="日期" width="140" />
-            <el-table-column prop="views" label="浏览量" />
-            <el-table-column prop="orders" label="下单量" />
-            <el-table-column label="转化率">
+            <el-table-column prop="date" :label="$t('common.date')" width="140" />
+            <el-table-column prop="views" :label="$t('admin.recommend.viewCount')" />
+            <el-table-column prop="orders" :label="$t('admin.recommend.orderCount')" />
+            <el-table-column :label="$t('admin.recommend.conversionRate')">
               <template #default="{ row }">
                 {{ row.views > 0 ? (row.orders * 100 / row.views).toFixed(1) : 0 }}%
               </template>
@@ -138,8 +138,10 @@
 
 <script setup>
 import { ref, computed, onMounted } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { admin } from '../../api/modules'
 
+const { t } = useI18n()
 const activeTab = ref('profiles')
 const period = ref('month')
 const profileData = ref({})
@@ -189,7 +191,13 @@ const dailyTrendData = computed(() => {
 })
 
 function budgetLabel(key) {
-  const map = { LOW: '低预算(<500)', MEDIUM: '中等(500-2000)', HIGH: '高(2000-5000)', LUXURY: '奢华(>5000)', UNKNOWN: '未知' }
+  const map = {
+    LOW: t('admin.recommend.budget.low'),
+    MEDIUM: t('admin.recommend.budget.medium'),
+    HIGH: t('admin.recommend.budget.high'),
+    LUXURY: t('admin.recommend.budget.luxury'),
+    UNKNOWN: t('admin.recommend.budget.unknown')
+  }
   return map[key] || key
 }
 

@@ -1,18 +1,18 @@
 <template>
   <div class="whiteboard-panel">
     <div class="whiteboard-toolbar">
-      <span class="toolbar-label">行程天数:</span>
+      <span class="toolbar-label">{{ $t('room.whiteboard.daysLabel') }}</span>
       <el-input-number v-model="days" :min="1" :max="14" size="small" />
-      <el-button size="small" @click="loadWhiteboard" :loading="loading">刷新</el-button>
+      <el-button size="small" @click="loadWhiteboard" :loading="loading">{{ $t('common.refresh') }}</el-button>
       <div style="flex:1"></div>
       <el-dropdown @command="handleExport" trigger="click">
         <el-button size="small" type="success">
-          导出 <el-icon style="margin-left:4px"><Download /></el-icon>
+          {{ $t('common.export') }} <el-icon style="margin-left:4px"><Download /></el-icon>
         </el-button>
         <template #dropdown>
           <el-dropdown-menu>
-            <el-dropdown-item command="png">导出为 PNG 图片</el-dropdown-item>
-            <el-dropdown-item command="pdf">导出为 PDF 文件</el-dropdown-item>
+            <el-dropdown-item command="png">{{ $t('room.whiteboard.exportPng') }}</el-dropdown-item>
+            <el-dropdown-item command="pdf">{{ $t('room.whiteboard.exportPdf') }}</el-dropdown-item>
           </el-dropdown-menu>
         </template>
       </el-dropdown>
@@ -40,6 +40,7 @@
 
 <script setup>
 import { ref, onMounted } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { room } from '../../../api/modules'
 import { ElMessage } from 'element-plus'
 import { Download } from '@element-plus/icons-vue'
@@ -47,6 +48,8 @@ import html2canvas from 'html2canvas'
 import { jsPDF } from 'jspdf'
 import ResourceLibrary from './ResourceLibrary.vue'
 import DayTimeline from './DayTimeline.vue'
+
+const { t } = useI18n()
 
 const props = defineProps({
   code: { type: String, required: true }
@@ -84,7 +87,7 @@ async function handleAdd(data) {
     const res = await room.whiteboardAdd(props.code, data)
     items.value.push(res.data)
   } catch (e) {
-    ElMessage.error('添加失败')
+    ElMessage.error(t('room.whiteboard.addFailed'))
   }
 }
 
@@ -101,12 +104,12 @@ async function handleMove(data) {
     items.value[idx] = res.data
   } catch (e) {
     if (e.response && e.response.data && e.response.data.code === 409) {
-      ElMessage.warning('操作冲突，已刷新白板')
+      ElMessage.warning(t('room.whiteboard.conflict'))
       items.value[idx] = oldItem
       await loadWhiteboard()
     } else {
       items.value[idx] = oldItem
-      ElMessage.error('移动失败')
+      ElMessage.error(t('room.whiteboard.moveFailed'))
     }
   }
 }
@@ -120,7 +123,7 @@ async function handleRemove(item) {
     await room.whiteboardRemove(props.code, item.id)
   } catch (e) {
     items.value.splice(idx, 0, item)
-    ElMessage.error('删除失败')
+    ElMessage.error(t('room.whiteboard.removeFailed'))
   }
 }
 
@@ -151,7 +154,7 @@ function applyRemoteUpdate(message) {
 
 async function handleExport(format) {
   if (!whiteboardContentRef.value) return
-  ElMessage.info('正在生成' + (format === 'png' ? '图片' : 'PDF') + '...')
+  ElMessage.info(format === 'png' ? t('room.whiteboard.generatingPng') : t('room.whiteboard.generatingPdf'))
   try {
     const canvas = await html2canvas(whiteboardContentRef.value, {
       useCORS: true,
@@ -161,10 +164,10 @@ async function handleExport(format) {
     })
     if (format === 'png') {
       const link = document.createElement('a')
-      link.download = '行程白板.png'
+      link.download = t('room.whiteboard.fileNamePng')
       link.href = canvas.toDataURL('image/png')
       link.click()
-      ElMessage.success('PNG 导出成功')
+      ElMessage.success(t('room.whiteboard.exportPngSuccess'))
     } else {
       const imgData = canvas.toDataURL('image/png')
       const imgWidth = canvas.width
@@ -172,11 +175,11 @@ async function handleExport(format) {
       const orientation = imgWidth > imgHeight ? 'l' : 'p'
       const pdf = new jsPDF(orientation, 'px', [imgWidth, imgHeight])
       pdf.addImage(imgData, 'PNG', 0, 0, imgWidth, imgHeight)
-      pdf.save('行程白板.pdf')
-      ElMessage.success('PDF 导出成功')
+      pdf.save(t('room.whiteboard.fileNamePdf'))
+      ElMessage.success(t('room.whiteboard.exportPdfSuccess'))
     }
   } catch (e) {
-    ElMessage.error('导出失败，请重试')
+    ElMessage.error(t('room.whiteboard.exportFailed'))
   }
 }
 

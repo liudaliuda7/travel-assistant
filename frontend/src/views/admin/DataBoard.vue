@@ -1,12 +1,12 @@
 <template>
   <div class="data-board">
     <div class="board-header">
-      <h2>数据大盘</h2>
+      <h2>{{ $t('admin.dataBoard.title') }}</h2>
       <div class="period-selector">
         <el-radio-group v-model="period" @change="fetchAll">
-          <el-radio-button label="day">今日</el-radio-button>
-          <el-radio-button label="week">本周</el-radio-button>
-          <el-radio-button label="month">本月</el-radio-button>
+          <el-radio-button label="day">{{ $t('admin.dataBoard.today') }}</el-radio-button>
+          <el-radio-button label="week">{{ $t('admin.dataBoard.week') }}</el-radio-button>
+          <el-radio-button label="month">{{ $t('admin.dataBoard.month') }}</el-radio-button>
         </el-radio-group>
       </div>
     </div>
@@ -17,8 +17,8 @@
         <el-card shadow="hover">
           <template #header>
             <div class="card-header">
-              <span>{{ drillCity ? `${drillCity} - 景点热度排行` : '各城市景点热度排行' }}</span>
-              <el-button v-if="drillCity" type="primary" link @click="exitDrill">← 返回城市视图</el-button>
+              <span>{{ drillCity ? `${drillCity} - ${$t('admin.dataBoard.scenicHeatCity')}` : $t('admin.dataBoard.scenicHeat') }}</span>
+              <el-button v-if="drillCity" type="primary" link @click="exitDrill">{{ $t('admin.dataBoard.backToCity') }}</el-button>
             </div>
           </template>
           <div ref="heatChartRef" style="height:360px"></div>
@@ -30,13 +30,13 @@
     <el-row :gutter="16" style="margin-bottom:16px">
       <el-col :span="12">
         <el-card shadow="hover">
-          <template #header><span>用户行为漏斗分析</span></template>
+          <template #header><span>{{ $t('admin.dataBoard.funnel') }}</span></template>
           <div ref="funnelChartRef" style="height:360px"></div>
         </el-card>
       </el-col>
       <el-col :span="12">
         <el-card shadow="hover">
-          <template #header><span>AI规划使用率与满意度</span></template>
+          <template #header><span>{{ $t('admin.dataBoard.aiStats') }}</span></template>
           <div ref="aiChartRef" style="height:360px"></div>
         </el-card>
       </el-col>
@@ -46,30 +46,30 @@
     <el-row :gutter="16" style="margin-bottom:16px">
       <el-col :span="24">
         <el-card shadow="hover">
-          <template #header><span>房间白板协作活跃度</span></template>
+          <template #header><span>{{ $t('admin.dataBoard.whiteboardActivity') }}</span></template>
           <el-row :gutter="16" style="margin-bottom:16px">
             <el-col :span="6">
               <div class="stat-card">
                 <div class="stat-value">{{ whiteboardData.activeRooms || 0 }}</div>
-                <div class="stat-label">实时在线房间数</div>
+                <div class="stat-label">{{ $t('admin.dataBoard.activeRooms') }}</div>
               </div>
             </el-col>
             <el-col :span="6">
               <div class="stat-card">
                 <div class="stat-value">{{ whiteboardData.totalMembers || 0 }}</div>
-                <div class="stat-label">总参与人数</div>
+                <div class="stat-label">{{ $t('admin.dataBoard.totalMembers') }}</div>
               </div>
             </el-col>
             <el-col :span="6">
               <div class="stat-card">
                 <div class="stat-value">{{ whiteboardData.totalOperations || 0 }}</div>
-                <div class="stat-label">总操作次数</div>
+                <div class="stat-label">{{ $t('admin.dataBoard.totalOperations') }}</div>
               </div>
             </el-col>
             <el-col :span="6">
               <div class="stat-card">
                 <div class="stat-value">{{ whiteboardData.avgOpsPerUser || 0 }}</div>
-                <div class="stat-label">人均操作频次</div>
+                <div class="stat-label">{{ $t('admin.dataBoard.avgOps') }}</div>
               </div>
             </el-col>
           </el-row>
@@ -84,8 +84,8 @@
         <el-card shadow="hover">
           <template #header>
             <div class="card-header">
-              <span>热门路线热力图</span>
-              <el-tag type="info" size="small">总优化次数：{{ routeHeatmapData.totalOptimizations || 0 }}</el-tag>
+              <span>{{ $t('admin.dataBoard.routeHeatmap') }}</span>
+              <el-tag type="info" size="small">{{ $t('admin.dataBoard.totalOptimizations') }}{{ routeHeatmapData.totalOptimizations || 0 }}</el-tag>
             </div>
           </template>
           <el-row :gutter="16" style="margin-bottom:16px">
@@ -94,14 +94,14 @@
             </el-col>
             <el-col :span="8">
               <div class="heatmap-sidebar">
-                <h4>热门景点排名</h4>
+                <h4>{{ $t('admin.dataBoard.spotRanking') }}</h4>
                 <div v-for="(point, idx) in (routeHeatmapData.heatPoints || []).slice(0, 8)" :key="idx" class="heat-rank-item">
                   <span class="rank-num" :class="{ top3: idx < 3 }">{{ idx + 1 }}</span>
                   <span class="rank-name">{{ point.name }}</span>
                   <span class="rank-city">{{ point.city }}</span>
-                  <span class="rank-count">{{ point.count }}次</span>
+                  <span class="rank-count">{{ point.count }}{{ $t('admin.dataBoard.times') }}</span>
                 </div>
-                <h4 style="margin-top:16px">城市路线规划频次</h4>
+                <h4 style="margin-top:16px">{{ $t('admin.dataBoard.cityFrequency') }}</h4>
                 <div ref="cityFreqChartRef" style="height:180px"></div>
               </div>
             </el-col>
@@ -114,9 +114,11 @@
 
 <script setup>
 import { ref, onMounted, onBeforeUnmount, nextTick } from 'vue'
+import { useI18n } from 'vue-i18n'
 import * as echarts from 'echarts'
 import { admin } from '../../api/modules'
 
+const { t } = useI18n()
 const period = ref('month')
 const drillCity = ref('')
 const whiteboardData = ref({})
@@ -205,10 +207,10 @@ async function fetchScenicHeat() {
           const d = params[0]
           const item = ranking[d.dataIndex]
           return `<b>${d.name}</b><br/>
-            热度指数：${item.heat}<br/>
-            订单量：${item.orderCount}<br/>
-            评论数：${item.commentCount}<br/>
-            收藏数：${item.favoriteCount}`
+            ${t('admin.dataBoard.tooltip.heat')}${item.heat}<br/>
+            ${t('admin.dataBoard.tooltip.orders')}${item.orderCount}<br/>
+            ${t('admin.dataBoard.tooltip.comments')}${item.commentCount}<br/>
+            ${t('admin.dataBoard.tooltip.favorites')}${item.favoriteCount}`
         }
       },
       grid: { left: '3%', right: '4%', bottom: '3%', containLabel: true },
@@ -217,7 +219,7 @@ async function fetchScenicHeat() {
         data: ranking.map(i => i.scenicName),
         axisLabel: { rotate: 30, fontSize: 11 }
       },
-      yAxis: { type: 'value', name: '热度指数' },
+      yAxis: { type: 'value', name: t('admin.dataBoard.heatIndex') },
       series: [{
         type: 'bar',
         data: ranking.map(i => ({
@@ -238,7 +240,7 @@ async function fetchScenicHeat() {
       tooltip: {
         trigger: 'axis',
         axisPointer: { type: 'shadow' },
-        formatter: '{b}: 热度 {c}<br/><span style="color:#999;font-size:11px">点击查看城市景点详情</span>'
+        formatter: `{b}: ${t('admin.dataBoard.heatIndex')} {c}<br/><span style="color:#999;font-size:11px">${t('admin.dataBoard.clickForDetail')}</span>`
       },
       grid: { left: '3%', right: '4%', bottom: '3%', containLabel: true },
       xAxis: {
@@ -246,7 +248,7 @@ async function fetchScenicHeat() {
         data: cities,
         axisLabel: { fontSize: 12 }
       },
-      yAxis: { type: 'value', name: '热度指数' },
+      yAxis: { type: 'value', name: t('admin.dataBoard.heatIndex') },
       series: [{
         type: 'bar',
         data: values.map((v, i) => ({
@@ -287,10 +289,10 @@ async function fetchUserFunnel() {
       },
       itemStyle: { borderWidth: 0 },
       data: [
-        { value: data.homepageVisits, name: '首页访问', itemStyle: { color: '#5470c6' } },
-        { value: data.detailViews, name: '景点详情浏览', itemStyle: { color: '#91cc75' } },
-        { value: data.placeOrders, name: '下单转化', itemStyle: { color: '#fac858' } },
-        { value: data.completedOrders, name: '完成订单', itemStyle: { color: '#ee6666' } }
+        { value: data.homepageVisits, name: t('admin.dataBoard.funnel.homepage'), itemStyle: { color: '#5470c6' } },
+        { value: data.detailViews, name: t('admin.dataBoard.funnel.detail'), itemStyle: { color: '#91cc75' } },
+        { value: data.placeOrders, name: t('admin.dataBoard.funnel.order'), itemStyle: { color: '#fac858' } },
+        { value: data.completedOrders, name: t('admin.dataBoard.funnel.completed'), itemStyle: { color: '#ee6666' } }
       ]
     }]
   }, true)
@@ -308,10 +310,10 @@ async function fetchAiPlanStats() {
         type: 'pie',
         radius: ['35%', '55%'],
         center: ['30%', '45%'],
-        label: { formatter: '{b}\n{c}个 ({d}%)' },
+        label: { formatter: `{b}\n{c}${t('admin.dataBoard.unit')} ({d}%)` },
         data: [
-          { value: data.aiPlans, name: 'AI生成', itemStyle: { color: '#5470c6' } },
-          { value: data.manualPlans, name: '手动创建', itemStyle: { color: '#91cc75' } }
+          { value: data.aiPlans, name: t('admin.dataBoard.ai.aiGenerated'), itemStyle: { color: '#5470c6' } },
+          { value: data.manualPlans, name: t('admin.dataBoard.ai.manual'), itemStyle: { color: '#91cc75' } }
         ]
       },
       {
@@ -334,7 +336,7 @@ async function fetchAiPlanStats() {
         axisLabel: { show: false },
         title: { offsetCenter: [0, '70%'], fontSize: 12, color: '#666' },
         detail: { offsetCenter: [0, '45%'], fontSize: 18, fontWeight: 'bold', formatter: '{value}%' },
-        data: [{ value: data.aiSatisfactionRate, name: 'AI满意度(保存率)' }]
+        data: [{ value: data.aiSatisfactionRate, name: t('admin.dataBoard.ai.satisfaction') }]
       },
       {
         type: 'gauge',
@@ -356,7 +358,7 @@ async function fetchAiPlanStats() {
         axisLabel: { show: false },
         title: { offsetCenter: [0, '75%'], fontSize: 11, color: '#666' },
         detail: { offsetCenter: [0, '45%'], fontSize: 14, fontWeight: 'bold', formatter: '{value}%' },
-        data: [{ value: data.budgetOverrunRate, name: '预算超支率' }]
+        data: [{ value: data.budgetOverrunRate, name: t('admin.dataBoard.ai.overrunRate') }]
       }
     ]
   }, true)
@@ -379,7 +381,7 @@ async function fetchWhiteboardActivity() {
       data: dates.map(d => d.substring(5)),
       axisLabel: { fontSize: 11 }
     },
-    yAxis: { type: 'value', name: '操作次数' },
+    yAxis: { type: 'value', name: t('admin.dataBoard.operations') },
     series: [{
       type: 'line',
       data: values,

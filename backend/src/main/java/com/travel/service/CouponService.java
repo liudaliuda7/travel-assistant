@@ -2,6 +2,7 @@ package com.travel.service;
 
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.travel.common.BusinessException;
+import com.travel.common.ErrorCode;
 import com.travel.entity.Coupon;
 import com.travel.entity.PointsRecord;
 import com.travel.entity.UserCoupon;
@@ -28,22 +29,22 @@ public class CouponService {
     public UserCoupon claimCoupon(Long userId, Long couponId) {
         Coupon coupon = couponMapper.selectById(couponId);
         if (coupon == null || coupon.getStatus() != 1) {
-            throw new BusinessException("优惠券不存在或已下架");
+            throw new BusinessException(ErrorCode.RES_001, "优惠券不存在或已下架");
         }
         LocalDateTime now = LocalDateTime.now();
         if (coupon.getStartTime() != null && now.isBefore(coupon.getStartTime())) {
-            throw new BusinessException("优惠券活动尚未开始");
+            throw new BusinessException(ErrorCode.VAL_001, "优惠券活动尚未开始");
         }
         if (coupon.getEndTime() != null && now.isAfter(coupon.getEndTime())) {
-            throw new BusinessException("优惠券已过期");
+            throw new BusinessException(ErrorCode.VAL_001, "优惠券已过期");
         }
         if (coupon.getClaimedCount() >= coupon.getTotalCount()) {
-            throw new BusinessException("优惠券已被领完");
+            throw new BusinessException(ErrorCode.VAL_001, "优惠券已被领完");
         }
         Long userClaimedCount = userCouponMapper.selectCount(
                 new QueryWrapper<UserCoupon>().eq("user_id", userId).eq("coupon_id", couponId));
         if (userClaimedCount >= coupon.getPerUserLimit()) {
-            throw new BusinessException("已达领取上限");
+            throw new BusinessException(ErrorCode.VAL_001, "已达领取上限");
         }
         coupon.setClaimedCount(coupon.getClaimedCount() + 1);
         couponMapper.updateById(coupon);
@@ -98,16 +99,16 @@ public class CouponService {
     public void useCoupon(Long userCouponId, String orderNo, String orderType) {
         UserCoupon uc = userCouponMapper.selectById(userCouponId);
         if (uc == null || !"UNUSED".equals(uc.getStatus())) {
-            throw new BusinessException("优惠券无效或已使用");
+            throw new BusinessException(ErrorCode.VAL_001, "优惠券无效或已使用");
         }
         Coupon coupon = couponMapper.selectById(uc.getCouponId());
-        if (coupon == null) throw new BusinessException("优惠券不存在");
+        if (coupon == null) throw new BusinessException(ErrorCode.RES_001, "优惠券不存在");
         LocalDateTime now = LocalDateTime.now();
         if (coupon.getEndTime() != null && now.isAfter(coupon.getEndTime())) {
-            throw new BusinessException("优惠券已过期");
+            throw new BusinessException(ErrorCode.VAL_001, "优惠券已过期");
         }
         if (coupon.getCategory() != null && !coupon.getCategory().equals(orderType)) {
-            throw new BusinessException("优惠券不适用于此类订单");
+            throw new BusinessException(ErrorCode.VAL_001, "优惠券不适用于此类订单");
         }
         uc.setStatus("USED");
         uc.setUsedOrderNo(orderNo);
@@ -151,7 +152,7 @@ public class CouponService {
     public BigDecimal deductPoints(Long userId, int pointsToUse, String orderNo) {
         int available = getUserPoints(userId);
         if (pointsToUse > available) {
-            throw new BusinessException("积分不足");
+            throw new BusinessException(ErrorCode.VAL_001, "积分不足");
         }
         if (pointsToUse <= 0) return BigDecimal.ZERO;
         PointsRecord record = new PointsRecord();

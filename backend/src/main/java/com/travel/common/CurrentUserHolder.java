@@ -17,7 +17,7 @@ public class CurrentUserHolder {
 
     public static SysUser require() {
         SysUser u = get();
-        if (u == null) throw new BusinessException(401, "未登录");
+        if (u == null) throw new BusinessException(ErrorCode.AUTH_001, 401, "未登录");
         return u;
     }
 }

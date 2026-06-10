@@ -1,22 +1,22 @@
 <template>
   <div class="page-container">
-    <div class="section-title">酒店信息</div>
+    <div class="section-title">{{ $t('hotel.title') }}</div>
     <el-card>
       <el-form inline>
-        <el-form-item label="搜索">
+        <el-form-item :label="$t('common.search')">
           <el-input v-model="q.keyword" clearable style="width:200px" @keyup.enter="load(1)" />
         </el-form-item>
-        <el-form-item label="城市">
+        <el-form-item :label="$t('common.city')">
           <el-input v-model="q.city" clearable style="width:140px" />
         </el-form-item>
-        <el-form-item label="星级">
-          <el-select v-model="q.star" clearable placeholder="全部" style="width:120px">
-            <el-option label="3星" :value="3" />
-            <el-option label="4星" :value="4" />
-            <el-option label="5星" :value="5" />
+        <el-form-item :label="$t('hotel.starLevel')">
+          <el-select v-model="q.star" clearable :placeholder="$t('common.all')" style="width:120px">
+            <el-option :label="$t('hotel.star3')" :value="3" />
+            <el-option :label="$t('hotel.star4')" :value="4" />
+            <el-option :label="$t('hotel.star5')" :value="5" />
           </el-select>
         </el-form-item>
-        <el-button type="primary" @click="load(1)">查询</el-button>
+        <el-button type="primary" @click="load(1)">{{ $t('common.query') }}</el-button>
       </el-form>
     </el-card>
     <div class="card-grid" style="margin-top:16px">
@@ -24,8 +24,8 @@
         <img class="card-cover" :src="h.cover" />
         <div class="card-body">
           <div class="card-title">{{ h.name }}</div>
-          <div class="card-meta">{{ h.city }} · {{ h.star }}星</div>
-          <div><span class="price">¥{{ h.price }}</span> /晚 · ⭐ {{ h.rating }}</div>
+          <div class="card-meta">{{ h.city }} · {{ h.star }}{{ $t('common.star') }}</div>
+          <div><span class="price">¥{{ h.price }}</span> {{ $t('common.perNight') }} · ⭐ {{ h.rating }}</div>
         </div>
       </div>
     </div>

@@ -1,6 +1,6 @@
 <template>
   <div class="day-timeline">
-    <div class="day-header">第 {{ dayIndex + 1 }} 天</div>
+    <div class="day-header">{{ $t('room.whiteboard.dayN', { n: dayIndex + 1 }) }}</div>
     <TimeSlot
       v-for="slot in slots"
       :key="slot"

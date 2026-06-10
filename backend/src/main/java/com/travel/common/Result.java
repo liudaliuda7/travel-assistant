@@ -6,6 +6,7 @@ import lombok.Data;
 public class Result<T> {
     private int code;
     private String message;
+    private String errorCode;
     private T data;
 
     public static <T> Result<T> success(T data) {
@@ -28,6 +29,14 @@ public class Result<T> {
         Result<T> r = new Result<>();
         r.code = code;
         r.message = message;
+        return r;
+    }
+
+    public static <T> Result<T> error(String errorCode, int code, String message) {
+        Result<T> r = new Result<>();
+        r.code = code;
+        r.message = message;
+        r.errorCode = errorCode;
         return r;
     }
 }

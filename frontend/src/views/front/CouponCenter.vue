@@ -1,16 +1,16 @@
 <template>
   <div class="page-container">
-    <div class="section-title">领券中心</div>
+    <div class="section-title">{{ $t('coupon.center.title') }}</div>
     <el-row :gutter="16" v-if="pointsInfo" style="margin-bottom:20px">
       <el-col :span="24">
         <el-card shadow="hover">
           <div style="display:flex;align-items:center;justify-content:space-between">
             <div>
-              <span style="font-size:14px;color:#666">我的积分：</span>
+              <span style="font-size:14px;color:#666">{{ $t('coupon.center.myPoints') }}</span>
               <span style="font-size:24px;font-weight:700;color:#e6a23c">{{ pointsInfo.points }}</span>
-              <span style="font-size:12px;color:#999;margin-left:8px">（可抵扣 ¥{{ pointsInfo.cashValue }}）</span>
+              <span style="font-size:12px;color:#999;margin-left:8px">{{ $t('coupon.center.cashValue', { amount: pointsInfo.cashValue }) }}</span>
             </div>
-            <el-button size="small" @click="$router.push('/front/me/coupons')">我的优惠券</el-button>
+            <el-button size="small" @click="$router.push('/front/me/coupons')">{{ $t('coupon.center.myCouponsBtn') }}</el-button>
           </div>
         </el-card>
       </el-col>
@@ -24,36 +24,38 @@
                 <span class="symbol">¥</span>{{ c.discountValue }}
               </div>
               <div class="coupon-value" v-else>
-                {{ (c.discountValue * 10).toFixed(0) }}<span class="symbol">折</span>
+                {{ (c.discountValue * 10).toFixed(0) }}<span class="symbol">{{ $t('coupon.discount') }}</span>
               </div>
-              <div class="coupon-condition" v-if="c.type === 'FULL_REDUCTION'">满{{ c.minAmount }}元可用</div>
-              <div class="coupon-condition" v-else>无门槛</div>
+              <div class="coupon-condition" v-if="c.type === 'FULL_REDUCTION'">{{ $t('coupon.minAmountAvailable', { amount: c.minAmount }) }}</div>
+              <div class="coupon-condition" v-else>{{ $t('coupon.noThreshold') }}</div>
             </div>
             <div class="coupon-right">
               <div class="coupon-name">{{ c.name }}</div>
               <div class="coupon-category">
-                <el-tag size="small" v-if="c.category">{{ categoryText(c.category) }}专用</el-tag>
-                <el-tag size="small" type="info" v-else>全场通用</el-tag>
+                <el-tag size="small" v-if="c.category">{{ categoryText(c.category) }}{{ $t('coupon.exclusive') }}</el-tag>
+                <el-tag size="small" type="info" v-else>{{ $t('coupon.universal') }}</el-tag>
               </div>
               <div class="coupon-time">{{ formatDate(c.startTime) }} ~ {{ formatDate(c.endTime) }}</div>
-              <div class="coupon-stock">剩余 {{ c.totalCount - c.claimedCount }} 张</div>
+              <div class="coupon-stock">{{ $t('coupon.center.remaining', { count: c.totalCount - c.claimedCount }) }}</div>
               <el-button type="primary" size="small" @click="claim(c)" :disabled="c.claimedCount >= c.perUserLimit" style="margin-top:8px">
-                {{ c.claimedCount >= c.perUserLimit ? '已领取' : '立即领取' }}
+                {{ c.claimedCount >= c.perUserLimit ? $t('coupon.center.claimed') : $t('coupon.center.claimBtn') }}
               </el-button>
             </div>
           </div>
         </el-card>
       </el-col>
     </el-row>
-    <el-empty v-if="coupons.length === 0" description="暂无可领取的优惠券" />
+    <el-empty v-if="coupons.length === 0" :description="$t('coupon.center.empty')" />
   </div>
 </template>
 
 <script setup>
 import { ref, onMounted } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'
 import { coupon } from '../../api/modules'
 
+const { t } = useI18n()
 const coupons = ref([])
 const pointsInfo = ref(null)
 
@@ -74,7 +76,7 @@ function couponStyle(c) {
 }
 
 function categoryText(cat) {
-  return ({ SCENIC: '景点', HOTEL: '酒店', FOOD: '美食' })[cat] || '通用'
+  return ({ SCENIC: t('common.type.scenic'), HOTEL: t('common.type.hotel'), FOOD: t('common.type.food') })[cat] || t('coupon.general')
 }
 
 function formatDate(d) {
@@ -85,10 +87,10 @@ function formatDate(d) {
 async function claim(c) {
   try {
     await coupon.claim(c.id)
-    ElMessage.success('领取成功')
+    ElMessage.success(t('coupon.center.claimSuccess'))
     load()
   } catch (e) {
-    ElMessage.error(e.response?.data?.message || '领取失败')
+    ElMessage.error(e.response?.data?.message || t('coupon.center.claimFailed'))
   }
 }
 

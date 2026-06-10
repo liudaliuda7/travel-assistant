@@ -1,15 +1,15 @@
 <template>
   <div class="page-container">
-    <div class="section-title">好友动态</div>
-    <el-empty v-if="!loading && feeds.length === 0" description="暂无动态，快去关注其他旅行者吧~">
-      <el-button type="primary" @click="$router.push('/front/note')">发现游记</el-button>
+    <div class="section-title">{{ $t('feed.title') }}</div>
+    <el-empty v-if="!loading && feeds.length === 0" :description="$t('feed.empty')">
+      <el-button type="primary" @click="$router.push('/front/note')">{{ $t('feed.discoverNotes') }}</el-button>
     </el-empty>
     <div class="feed-timeline" v-else>
       <div v-for="item in feeds" :key="item.feedType + '-' + item.feedId" class="feed-item">
         <div class="feed-header">
           <el-avatar :size="40" :src="item.avatar || 'https://picsum.photos/seed/avatar/100/100'"/>
           <div class="feed-meta">
-            <span class="feed-user" @click="goProfile(item.userId)">{{ item.nickname || '旅行者' }}</span>
+            <span class="feed-user" @click="goProfile(item.userId)">{{ item.nickname || $t('feed.traveler') }}</span>
             <span class="feed-action">{{ actionText(item) }}</span>
             <span class="feed-time">{{ formatTime(item.createTime) }}</span>
           </div>
@@ -24,10 +24,10 @@
         </div>
         <div class="feed-footer">
           <el-button :type="item.liked ? 'primary' : ''" text size="small" @click.stop="toggleLike(item)">
-            {{ item.liked ? '已赞' : '点赞' }} {{ item.feedLikeCount || '' }}
+            {{ item.liked ? $t('feed.liked') : $t('common.like') }} {{ item.feedLikeCount || '' }}
           </el-button>
           <el-button text size="small" @click.stop="showComments(item)">
-            评论
+            {{ $t('feed.comment') }}
           </el-button>
         </div>
         <div v-if="item.showComments" class="feed-comments">
@@ -35,9 +35,9 @@
             <strong>{{ c.nickname }}：</strong>{{ c.content }}
           </div>
           <div class="comment-input">
-            <el-input v-model="item.newComment" placeholder="写评论..." size="small" @keyup.enter="postComment(item)">
+            <el-input v-model="item.newComment" :placeholder="$t('feed.commentPlaceholder')" size="small" @keyup.enter="postComment(item)">
               <template #append>
-                <el-button @click="postComment(item)" size="small">发送</el-button>
+                <el-button @click="postComment(item)" size="small">{{ $t('common.send') }}</el-button>
               </template>
             </el-input>
           </div>
@@ -45,7 +45,7 @@
       </div>
     </div>
     <div v-if="feeds.length > 0" style="text-align:center;margin:20px 0">
-      <el-button @click="loadMore" :loading="loading" :disabled="noMore">{{ noMore ? '没有更多了' : '加载更多' }}</el-button>
+      <el-button @click="loadMore" :loading="loading" :disabled="noMore">{{ noMore ? $t('feed.noMore') : $t('feed.loadMore') }}</el-button>
     </div>
   </div>
 </template>
@@ -53,9 +53,11 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
+import { useI18n } from 'vue-i18n'
 import { social } from '../../api/modules'
 import { ElMessage } from 'element-plus'
 
+const { t } = useI18n()
 const router = useRouter()
 const feeds = ref([])
 const loading = ref(false)
@@ -82,19 +84,24 @@ function loadMore() {
 }
 
 function actionText(item) {
-  const map = { NOTE: '发布了游记', SHARE: '分享了旅游见闻', ROUTE_PLAN: '发布了路线规划', FAVORITE: '收藏了' + (item.targetType === 'SCENIC' ? '景点' : item.targetType === 'HOTEL' ? '酒店' : '路线') }
-  return map[item.feedType] || '有了新动态'
+  const map = { NOTE: t('feed.action.note'), SHARE: t('feed.action.share'), ROUTE_PLAN: t('feed.action.plan'), FAVORITE: t('feed.action.favScenic') }
+  if (item.feedType === 'FAVORITE') {
+    if (item.targetType === 'SCENIC') return t('feed.action.favScenic')
+    if (item.targetType === 'HOTEL') return t('feed.action.favHotel')
+    return t('feed.action.favRoute')
+  }
+  return map[item.feedType] || t('feed.action.default')
 }
 
-function formatTime(t) {
-  if (!t) return ''
-  const d = new Date(t)
+function formatTime(time) {
+  if (!time) return ''
+  const d = new Date(time)
   const now = new Date()
   const diff = (now - d) / 1000
-  if (diff < 60) return '刚刚'
-  if (diff < 3600) return Math.floor(diff / 60) + '分钟前'
-  if (diff < 86400) return Math.floor(diff / 3600) + '小时前'
-  if (diff < 604800) return Math.floor(diff / 86400) + '天前'
+  if (diff < 60) return t('feed.time.justNow')
+  if (diff < 3600) return t('feed.time.minutesAgo', { n: Math.floor(diff / 60) })
+  if (diff < 86400) return t('feed.time.hoursAgo', { n: Math.floor(diff / 3600) })
+  if (diff < 604800) return t('feed.time.daysAgo', { n: Math.floor(diff / 86400) })
   return d.toLocaleDateString()
 }
 
@@ -136,7 +143,7 @@ async function postComment(item) {
   const res = await social.postFeedComment({ feedType: item.feedType, feedId: String(item.feedId), content: item.newComment })
   item.comments.unshift(res.data)
   item.newComment = ''
-  ElMessage.success('评论成功')
+  ElMessage.success(t('feed.commentSuccess'))
 }
 </script>
 

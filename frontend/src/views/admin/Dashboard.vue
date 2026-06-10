@@ -1,6 +1,6 @@
 <template>
   <div>
-    <h2>系统概览</h2>
+    <h2>{{ $t('admin.dashboard.title') }}</h2>
     <el-row :gutter="16">
       <el-col :span="6" v-for="card in cards" :key="card.label">
         <el-card>
@@ -10,28 +10,31 @@
       </el-col>
     </el-row>
     <el-card style="margin-top:16px">
-      <h3>欢迎使用智能旅游助手后台</h3>
-      <p>当前账号：<b>{{ store.user?.username }}</b>（{{ store.user?.role }}）</p>
-      <p>左侧菜单提供完整的内容管理与订单管理能力。</p>
+      <h3>{{ $t('admin.dashboard.welcome') }}</h3>
+      <p>{{ $t('admin.dashboard.currentUser') }}<b>{{ store.user?.username }}</b>（{{ store.user?.role }}）</p>
+      <p>{{ $t('admin.dashboard.description') }}</p>
     </el-card>
   </div>
 </template>
 
 <script setup>
 import { ref, onMounted } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { admin } from '../../api/modules'
 import { useUserStore } from '../../store/user'
+
+const { t } = useI18n()
 const store = useUserStore()
 const stats = ref({})
 const cards = [
-  { key: 'userCount', label: '用户' },
-  { key: 'scenicCount', label: '景点' },
-  { key: 'hotelCount', label: '酒店' },
-  { key: 'routeCount', label: '路线' },
-  { key: 'foodCount', label: '美食' },
-  { key: 'ticketOrderCount', label: '门票订单' },
-  { key: 'hotelOrderCount', label: '酒店订单' },
-  { key: 'shareCount', label: '旅游分享' }
+  { key: 'userCount', label: t('admin.dashboard.users') },
+  { key: 'scenicCount', label: t('admin.dashboard.scenics') },
+  { key: 'hotelCount', label: t('admin.dashboard.hotels') },
+  { key: 'routeCount', label: t('admin.dashboard.routes') },
+  { key: 'foodCount', label: t('admin.dashboard.foods') },
+  { key: 'ticketOrderCount', label: t('admin.dashboard.ticketOrders') },
+  { key: 'hotelOrderCount', label: t('admin.dashboard.hotelOrders') },
+  { key: 'shareCount', label: t('admin.dashboard.shares') }
 ]
 onMounted(async () => { stats.value = (await admin.dashboard()).data })
 </script>

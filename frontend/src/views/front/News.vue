@@ -1,9 +1,9 @@
 <template>
   <div class="page-container">
-    <div class="section-title">新闻资讯</div>
+    <div class="section-title">{{ $t('news.title') }}</div>
     <el-card>
-      <el-input v-model="kw" placeholder="搜索标题" style="width:300px" @keyup.enter="load(1)">
-        <template #append><el-button @click="load(1)">搜索</el-button></template>
+      <el-input v-model="kw" :placeholder="$t('news.searchPlaceholder')" style="width:300px" @keyup.enter="load(1)">
+        <template #append><el-button @click="load(1)">{{ $t('common.search') }}</el-button></template>
       </el-input>
     </el-card>
     <el-card style="margin-top:16px">

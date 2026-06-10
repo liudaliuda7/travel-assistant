@@ -14,6 +14,9 @@
 
 <script setup>
 import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
+
+const { t } = useI18n()
 
 const props = defineProps({
   item: { type: Object, required: true }
@@ -22,7 +25,7 @@ const props = defineProps({
 defineEmits(['remove'])
 
 const typeLabel = computed(() => {
-  const map = { SCENIC: '景点', HOTEL: '酒店', FOOD: '美食' }
+  const map = { SCENIC: t('common.type.scenic'), HOTEL: t('common.type.hotel'), FOOD: t('common.type.food') }
   return map[props.item.itemType] || ''
 })
 

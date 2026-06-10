@@ -424,3 +424,13 @@ CREATE TABLE feed_like (
   create_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   UNIQUE (feed_type, feed_id, user_id)
 );
+
+DROP TABLE IF EXISTS i18n_translation;
+CREATE TABLE i18n_translation (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  locale VARCHAR(10) NOT NULL,
+  message_key VARCHAR(128) NOT NULL,
+  message_value TEXT NOT NULL,
+  update_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE (locale, message_key)
+);

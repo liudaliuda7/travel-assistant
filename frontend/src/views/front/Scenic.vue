@@ -1,21 +1,21 @@
 <template>
   <div class="page-container">
-    <div class="section-title">景点信息</div>
+    <div class="section-title">{{ $t('scenic.title') }}</div>
     <el-card>
       <el-form inline>
-        <el-form-item label="搜索">
-          <el-input v-model="q.keyword" placeholder="景点名称" clearable style="width:200px" @keyup.enter="load(1)" />
+        <el-form-item :label="$t('common.search')">
+          <el-input v-model="q.keyword" :placeholder="$t('scenic.namePlaceholder')" clearable style="width:200px" @keyup.enter="load(1)" />
         </el-form-item>
-        <el-form-item label="类型">
-          <el-select v-model="q.typeId" clearable placeholder="全部" style="width:160px">
+        <el-form-item :label="$t('common.type')">
+          <el-select v-model="q.typeId" clearable :placeholder="$t('common.all')" style="width:160px">
             <el-option v-for="t in types" :key="t.id" :label="t.name" :value="t.id" />
           </el-select>
         </el-form-item>
-        <el-form-item label="城市">
-          <el-input v-model="q.city" placeholder="如 北京" clearable style="width:140px" />
+        <el-form-item :label="$t('common.city')">
+          <el-input v-model="q.city" :placeholder="$t('scenic.cityPlaceholder')" clearable style="width:140px" />
         </el-form-item>
-        <el-button type="primary" @click="load(1)">查询</el-button>
-        <el-button @click="reset">重置</el-button>
+        <el-button type="primary" @click="load(1)">{{ $t('common.query') }}</el-button>
+        <el-button @click="reset">{{ $t('common.reset') }}</el-button>
       </el-form>
     </el-card>
     <div class="card-grid" style="margin-top:16px">
@@ -25,9 +25,9 @@
           <div class="card-title">{{ s.name }}</div>
           <div class="card-meta">{{ s.city }} · {{ s.level }} · {{ s.typeName }}</div>
           <div style="margin-top:6px">
-            <span class="price">¥{{ s.ticketPrice }}</span> 起 ·
+            <span class="price">¥{{ s.ticketPrice }}</span> {{ $t('common.startingFrom') }} ·
             ⭐ {{ stats[s.id]?.avgRating ?? s.rating }} ·
-            <span style="color:#999">{{ stats[s.id]?.count ?? 0 }}条评论</span>
+            <span style="color:#999">{{ stats[s.id]?.count ?? 0 }}{{ $t('common.reviews') }}</span>
           </div>
         </div>
       </div>

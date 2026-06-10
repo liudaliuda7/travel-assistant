@@ -1,16 +1,16 @@
 <template>
   <div class="page-container">
-    <div class="section-title">地方美食</div>
+    <div class="section-title">{{ $t('food.title') }}</div>
     <el-card>
       <el-form inline>
-        <el-form-item label="搜索"><el-input v-model="q.keyword" clearable @keyup.enter="load(1)" /></el-form-item>
-        <el-form-item label="分类">
+        <el-form-item :label="$t('common.search')"><el-input v-model="q.keyword" clearable @keyup.enter="load(1)" /></el-form-item>
+        <el-form-item :label="$t('food.category')">
           <el-select v-model="q.typeId" clearable style="width:160px">
             <el-option v-for="t in types" :key="t.id" :label="t.name" :value="t.id" />
           </el-select>
         </el-form-item>
-        <el-form-item label="城市"><el-input v-model="q.city" clearable /></el-form-item>
-        <el-button type="primary" @click="load(1)">查询</el-button>
+        <el-form-item :label="$t('common.city')"><el-input v-model="q.city" clearable /></el-form-item>
+        <el-button type="primary" @click="load(1)">{{ $t('common.query') }}</el-button>
       </el-form>
     </el-card>
     <div class="card-grid" style="margin-top:16px">

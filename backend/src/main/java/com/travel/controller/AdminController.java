@@ -3,6 +3,7 @@ package com.travel.controller;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.travel.common.BusinessException;
+import com.travel.common.ErrorCode;
 import com.travel.common.Result;
 import com.travel.entity.*;
 import com.travel.mapper.*;
@@ -85,11 +86,11 @@ public class AdminController {
             if (body.getRole() == null) body.setRole("USER");
             if (body.getStatus() == null) body.setStatus(1);
             Long count = userMapper.selectCount(new QueryWrapper<SysUser>().eq("username", body.getUsername()));
-            if (count > 0) throw new BusinessException("用户名已存在");
+            if (count > 0) throw new BusinessException(ErrorCode.AUTH_007, "用户名已存在");
             userMapper.insert(body);
         } else {
             SysUser db = userMapper.selectById(body.getId());
-            if (db == null) throw new BusinessException("用户不存在");
+            if (db == null) throw new BusinessException(ErrorCode.RES_001, "用户不存在");
             db.setNickname(body.getNickname());
             db.setPhone(body.getPhone());
             db.setEmail(body.getEmail());
@@ -335,7 +336,7 @@ public class AdminController {
     @PostMapping("/share/audit/{id}")
     public Result<Void> shareAudit(@PathVariable Long id, @RequestParam Integer auditStatus) {
         TravelShare s = travelShareMapper.selectById(id);
-        if (s == null) throw new BusinessException("分享不存在");
+        if (s == null) throw new BusinessException(ErrorCode.RES_001, "分享不存在");
         s.setAuditStatus(auditStatus);
         travelShareMapper.updateById(s);
         return Result.success();
@@ -366,7 +367,7 @@ public class AdminController {
     @PostMapping("/ticket-order/status/{id}")
     public Result<Void> ticketUpdateStatus(@PathVariable Long id, @RequestParam String status) {
         TicketOrder o = ticketOrderMapper.selectById(id);
-        if (o == null) throw new BusinessException("订单不存在");
+        if (o == null) throw new BusinessException(ErrorCode.RES_004, "订单不存在");
         o.setStatus(status);
         ticketOrderMapper.updateById(o);
         notificationService.send(o.getUserId(), "ORDER_STATUS", "门票订单状态变更",
@@ -405,7 +406,7 @@ public class AdminController {
     @PostMapping("/hotel-order/status/{id}")
     public Result<Void> hotelOrderStatus(@PathVariable Long id, @RequestParam String status) {
         HotelOrder o = hotelOrderMapper.selectById(id);
-        if (o == null) throw new BusinessException("订单不存在");
+        if (o == null) throw new BusinessException(ErrorCode.RES_004, "订单不存在");
         o.setStatus(status);
         hotelOrderMapper.updateById(o);
         notificationService.send(o.getUserId(), "ORDER_STATUS", "酒店订单状态变更",
@@ -444,7 +445,7 @@ public class AdminController {
     @DeleteMapping("/plan/{id}")
     public Result<Void> planDelete(@PathVariable Long id) {
         RoutePlan p = routePlanMapper.selectById(id);
-        if (p == null) throw new BusinessException("规划不存在");
+        if (p == null) throw new BusinessException(ErrorCode.RES_001, "规划不存在");
         routePlanMapper.deleteById(id);
         return Result.success();
     }
@@ -452,7 +453,7 @@ public class AdminController {
     @PostMapping("/plan/audit/{id}")
     public Result<Void> planAudit(@PathVariable Long id, @RequestParam Integer auditStatus) {
         RoutePlan p = routePlanMapper.selectById(id);
-        if (p == null) throw new BusinessException("规划不存在");
+        if (p == null) throw new BusinessException(ErrorCode.RES_001, "规划不存在");
         p.setAuditStatus(auditStatus);
         routePlanMapper.updateById(p);
         String auditMsg = auditStatus == 1 ? "已通过审核" : "审核被拒绝";
@@ -487,7 +488,7 @@ public class AdminController {
     @PostMapping("/note/audit/{id}")
     public Result<Void> noteAudit(@PathVariable Long id, @RequestParam Integer auditStatus) {
         TravelNote n = travelNoteMapper.selectById(id);
-        if (n == null) throw new BusinessException("游记不存在");
+        if (n == null) throw new BusinessException(ErrorCode.RES_001, "游记不存在");
         n.setAuditStatus(auditStatus);
         travelNoteMapper.updateById(n);
         return Result.success();
@@ -496,7 +497,7 @@ public class AdminController {
     @DeleteMapping("/note/{id}")
     public Result<Void> noteDelete(@PathVariable Long id) {
         TravelNote n = travelNoteMapper.selectById(id);
-        if (n == null) throw new BusinessException("游记不存在");
+        if (n == null) throw new BusinessException(ErrorCode.RES_001, "游记不存在");
         travelNoteMapper.deleteById(id);
         return Result.success();
     }
@@ -531,7 +532,7 @@ public class AdminController {
     @DeleteMapping("/comment/{id}")
     public Result<Void> commentDelete(@PathVariable Long id) {
         ScenicComment c = scenicCommentMapper.selectById(id);
-        if (c == null) throw new BusinessException("评论不存在");
+        if (c == null) throw new BusinessException(ErrorCode.RES_001, "评论不存在");
         scenicCommentMapper.deleteById(id);
         return Result.success();
     }
@@ -564,7 +565,7 @@ public class AdminController {
     @PostMapping("/room/dissolve/{id}")
     public Result<Void> roomDissolve(@PathVariable Long id) {
         PlanningRoom r = planningRoomMapper.selectById(id);
-        if (r == null) throw new BusinessException("房间不存在");
+        if (r == null) throw new BusinessException(ErrorCode.ROOM_001, "房间不存在");
         r.setStatus("CLOSED");
         planningRoomMapper.updateById(r);
 
@@ -632,7 +633,7 @@ public class AdminController {
     @PostMapping("/coupon/status/{id}")
     public Result<Void> couponStatus(@PathVariable Long id, @RequestParam Integer status) {
         Coupon c = couponMapper.selectById(id);
-        if (c == null) throw new BusinessException("优惠券不存在");
+        if (c == null) throw new BusinessException(ErrorCode.RES_001, "优惠券不存在");
         c.setStatus(status);
         couponMapper.updateById(c);
         return Result.success();

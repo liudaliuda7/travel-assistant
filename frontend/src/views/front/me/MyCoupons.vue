@@ -1,10 +1,10 @@
 <template>
   <el-card>
-    <h3>我的优惠券</h3>
+    <h3>{{ $t('me.coupons.title') }}</h3>
     <el-tabs v-model="activeTab" @tab-click="load">
-      <el-tab-pane label="未使用" name="UNUSED" />
-      <el-tab-pane label="已使用" name="USED" />
-      <el-tab-pane label="已过期" name="EXPIRED" />
+      <el-tab-pane :label="$t('me.coupons.unused')" name="UNUSED" />
+      <el-tab-pane :label="$t('me.coupons.used')" name="USED" />
+      <el-tab-pane :label="$t('me.coupons.expired')" name="EXPIRED" />
     </el-tabs>
     <div class="coupon-list">
       <div v-for="uc in list" :key="uc.id" class="my-coupon-item" :class="{ used: uc.status !== 'UNUSED' }">
@@ -13,48 +13,48 @@
             <span class="sym">¥</span>{{ uc.discountValue }}
           </div>
           <div class="my-coupon-value" v-else>
-            {{ (uc.discountValue * 10).toFixed(0) }}<span class="sym">折</span>
+            {{ (uc.discountValue * 10).toFixed(0) }}<span class="sym">{{ $t('coupon.discount') }}</span>
           </div>
-          <div class="my-coupon-min" v-if="uc.couponType === 'FULL_REDUCTION'">满{{ uc.minAmount }}元</div>
+          <div class="my-coupon-min" v-if="uc.couponType === 'FULL_REDUCTION'">{{ $t('coupon.minAmount', { amount: uc.minAmount }) }}</div>
         </div>
         <div class="my-coupon-right">
           <div class="my-coupon-name">{{ uc.couponName }}</div>
           <div class="my-coupon-cat">
-            <el-tag size="small" v-if="uc.couponCategory">{{ categoryText(uc.couponCategory) }}专用</el-tag>
-            <el-tag size="small" type="info" v-else>全场通用</el-tag>
+            <el-tag size="small" v-if="uc.couponCategory">{{ categoryText(uc.couponCategory) }}{{ $t('coupon.exclusive') }}</el-tag>
+            <el-tag size="small" type="info" v-else>{{ $t('coupon.universal') }}</el-tag>
           </div>
-          <div class="my-coupon-time">有效期至 {{ formatDate(uc.endTime) }}</div>
-          <div v-if="uc.status === 'USED'" class="my-coupon-used-info">已用于订单 {{ uc.usedOrderNo }}</div>
+          <div class="my-coupon-time">{{ $t('coupon.validUntil') }} {{ formatDate(uc.endTime) }}</div>
+          <div v-if="uc.status === 'USED'" class="my-coupon-used-info">{{ $t('coupon.usedOnOrder') }} {{ uc.usedOrderNo }}</div>
         </div>
-        <div class="my-coupon-stamp" v-if="uc.status === 'USED'">已使用</div>
-        <div class="my-coupon-stamp expired" v-if="uc.status === 'EXPIRED'">已过期</div>
+        <div class="my-coupon-stamp" v-if="uc.status === 'USED'">{{ $t('me.coupons.usedStamp') }}</div>
+        <div class="my-coupon-stamp expired" v-if="uc.status === 'EXPIRED'">{{ $t('me.coupons.expiredStamp') }}</div>
       </div>
-      <el-empty v-if="list.length === 0" description="暂无优惠券" />
+      <el-empty v-if="list.length === 0" :description="$t('me.coupons.empty')" />
     </div>
 
     <el-divider />
-    <h3>积分明细</h3>
+    <h3>{{ $t('me.coupons.pointsTitle') }}</h3>
     <div style="margin-bottom:12px">
-      <span style="color:#666">当前积分：</span>
+      <span style="color:#666">{{ $t('me.coupons.currentPoints') }}</span>
       <span style="font-size:20px;font-weight:700;color:#e6a23c">{{ totalPoints }}</span>
-      <span style="color:#999;margin-left:8px">（100积分 = ¥1）</span>
+      <span style="color:#999;margin-left:8px">{{ $t('me.coupons.pointsRate') }}</span>
     </div>
     <el-table :data="pointsList" stripe size="small">
-      <el-table-column prop="createTime" label="时间" width="180">
+      <el-table-column prop="createTime" :label="$t('common.time')" width="180">
         <template #default="{row}">{{ row.createTime?.substring(0, 19).replace('T', ' ') }}</template>
       </el-table-column>
-      <el-table-column prop="type" label="类型" width="80">
+      <el-table-column prop="type" :label="$t('common.type')" width="80">
         <template #default="{row}">
-          <el-tag :type="row.type === 'EARN' ? 'success' : 'danger'" size="small">{{ row.type === 'EARN' ? '获得' : '使用' }}</el-tag>
+          <el-tag :type="row.type === 'EARN' ? 'success' : 'danger'" size="small">{{ row.type === 'EARN' ? $t('me.coupons.pointsEarn') : $t('me.coupons.pointsDeduct') }}</el-tag>
         </template>
       </el-table-column>
-      <el-table-column prop="points" label="积分" width="100">
+      <el-table-column prop="points" :label="$t('me.coupons.points')" width="100">
         <template #default="{row}">
           <span :style="{color: row.type === 'EARN' ? '#67c23a' : '#f56c6c'}">{{ row.type === 'EARN' ? '+' : '-' }}{{ row.points }}</span>
         </template>
       </el-table-column>
-      <el-table-column prop="description" label="说明" />
-      <el-table-column prop="orderNo" label="关联订单" width="160" />
+      <el-table-column prop="description" :label="$t('me.coupons.pointsDescription')" />
+      <el-table-column prop="orderNo" :label="$t('me.coupons.relatedOrder')" width="160" />
     </el-table>
     <el-pagination layout="prev, pager, next" :total="pointsTotal" :page-size="10" :current-page="pointsPage" @current-change="loadPoints" style="margin-top:12px" />
   </el-card>
@@ -62,8 +62,10 @@
 
 <script setup>
 import { ref, onMounted } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { coupon } from '../../../api/modules'
 
+const { t } = useI18n()
 const activeTab = ref('UNUSED')
 const list = ref([])
 const totalPoints = ref(0)
@@ -89,7 +91,7 @@ async function loadTotalPoints() {
 }
 
 function categoryText(cat) {
-  return ({ SCENIC: '景点', HOTEL: '酒店', FOOD: '美食' })[cat] || '通用'
+  return ({ SCENIC: t('common.type.scenic'), HOTEL: t('common.type.hotel'), FOOD: t('common.type.food') })[cat] || t('coupon.general')
 }
 
 function formatDate(d) {

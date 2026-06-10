@@ -5,6 +5,7 @@ import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.travel.common.BusinessException;
 import com.travel.common.CurrentUserHolder;
+import com.travel.common.ErrorCode;
 import com.travel.common.Result;
 import com.travel.entity.*;
 import com.travel.mapper.*;
@@ -49,10 +50,10 @@ public class UserController {
         Long scenicId = body.get("scenicId") == null ? null : Long.valueOf(String.valueOf(body.get("scenicId")));
         String visitDateStr = body.get("visitDate") == null ? null : String.valueOf(body.get("visitDate"));
         if (scenicId == null || visitDateStr == null) {
-            throw new BusinessException("景点和日期必填");
+            throw new BusinessException(ErrorCode.VAL_001, "景点和日期必填");
         }
         ScenicSpot s = scenicSpotMapper.selectById(scenicId);
-        if (s == null) throw new BusinessException("景点不存在");
+        if (s == null) throw new BusinessException(ErrorCode.RES_002, "景点不存在");
         Integer num = body.get("num") == null ? 1 : Integer.valueOf(String.valueOf(body.get("num")));
         if (num < 1) num = 1;
         TicketOrder o = new TicketOrder();
@@ -107,7 +108,7 @@ public class UserController {
     public Result<Void> cancelTicket(@PathVariable Long id) {
         SysUser me = CurrentUserHolder.require();
         TicketOrder o = ticketOrderMapper.selectById(id);
-        if (o == null || !o.getUserId().equals(me.getId())) throw new BusinessException("订单不存在");
+        if (o == null || !o.getUserId().equals(me.getId())) throw new BusinessException(ErrorCode.RES_004, "订单不存在");
         o.setStatus("CANCELLED");
         ticketOrderMapper.updateById(o);
         notificationService.send(me.getId(), "ORDER_STATUS", "门票订单已取消",
@@ -123,14 +124,14 @@ public class UserController {
         String checkInStr = body.get("checkIn") == null ? null : String.valueOf(body.get("checkIn"));
         String checkOutStr = body.get("checkOut") == null ? null : String.valueOf(body.get("checkOut"));
         if (hotelId == null || checkInStr == null || checkOutStr == null) {
-            throw new BusinessException("酒店与入住时间必填");
+            throw new BusinessException(ErrorCode.VAL_001, "酒店与入住时间必填");
         }
         Hotel h = hotelMapper.selectById(hotelId);
-        if (h == null) throw new BusinessException("酒店不存在");
+        if (h == null) throw new BusinessException(ErrorCode.RES_003, "酒店不存在");
         LocalDate checkIn = LocalDate.parse(checkInStr);
         LocalDate checkOut = LocalDate.parse(checkOutStr);
         long nights = ChronoUnit.DAYS.between(checkIn, checkOut);
-        if (nights < 1) throw new BusinessException("退房日期需晚于入住");
+        if (nights < 1) throw new BusinessException(ErrorCode.VAL_001, "退房日期需晚于入住");
         HotelOrder o = new HotelOrder();
         o.setOrderNo("H" + IdUtil.getSnowflakeNextIdStr().substring(0, 14));
         o.setUserId(me.getId());
@@ -184,7 +185,7 @@ public class UserController {
     public Result<Void> cancelHotel(@PathVariable Long id) {
         SysUser me = CurrentUserHolder.require();
         HotelOrder o = hotelOrderMapper.selectById(id);
-        if (o == null || !o.getUserId().equals(me.getId())) throw new BusinessException("订单不存在");
+        if (o == null || !o.getUserId().equals(me.getId())) throw new BusinessException(ErrorCode.RES_004, "订单不存在");
         o.setStatus("CANCELLED");
         hotelOrderMapper.updateById(o);
         notificationService.send(me.getId(), "ORDER_STATUS", "酒店订单已取消",
@@ -198,7 +199,7 @@ public class UserController {
         SysUser me = CurrentUserHolder.require();
         String type = String.valueOf(body.get("targetType"));
         Long tid = body.get("targetId") == null ? null : Long.valueOf(String.valueOf(body.get("targetId")));
-        if (tid == null || type == null) throw new BusinessException("参数缺失");
+        if (tid == null || type == null) throw new BusinessException(ErrorCode.VAL_001, "参数缺失");
         Favorite exist = favoriteMapper.selectOne(new QueryWrapper<Favorite>()
                 .eq("user_id", me.getId()).eq("target_type", type).eq("target_id", tid));
         Map<String, Object> res = new HashMap<>();
@@ -264,7 +265,7 @@ public class UserController {
     @PostMapping("/share/publish")
     public Result<TravelShare> publishShare(@RequestBody TravelShare body) {
         SysUser me = CurrentUserHolder.require();
-        if (body.getTitle() == null || body.getTitle().isEmpty()) throw new BusinessException("标题必填");
+        if (body.getTitle() == null || body.getTitle().isEmpty()) throw new BusinessException(ErrorCode.VAL_003, "标题必填");
         TravelShare s = new TravelShare();
         s.setUserId(me.getId());
         s.setTitle(body.getTitle());
@@ -290,7 +291,7 @@ public class UserController {
     public Result<Void> deleteShare(@PathVariable Long id) {
         SysUser me = CurrentUserHolder.require();
         TravelShare s = travelShareMapper.selectById(id);
-        if (s == null || !s.getUserId().equals(me.getId())) throw new BusinessException("无权操作");
+        if (s == null || !s.getUserId().equals(me.getId())) throw new BusinessException(ErrorCode.AUTH_002, "无权操作");
         travelShareMapper.deleteById(id);
         return Result.success();
     }
@@ -299,10 +300,10 @@ public class UserController {
     @PostMapping("/plan/save")
     public Result<RoutePlan> savePlan(@RequestBody RoutePlan body) {
         SysUser me = CurrentUserHolder.require();
-        if (body.getTitle() == null) throw new BusinessException("标题必填");
+        if (body.getTitle() == null) throw new BusinessException(ErrorCode.VAL_003, "标题必填");
         if (body.getId() != null) {
             RoutePlan db = routePlanMapper.selectById(body.getId());
-            if (db == null || !db.getUserId().equals(me.getId())) throw new BusinessException("无权操作");
+            if (db == null || !db.getUserId().equals(me.getId())) throw new BusinessException(ErrorCode.AUTH_002, "无权操作");
             db.setTitle(body.getTitle());
             db.setCity(body.getCity());
             db.setStartDate(body.getStartDate());
@@ -339,7 +340,7 @@ public class UserController {
     public Result<Void> deletePlan(@PathVariable Long id) {
         SysUser me = CurrentUserHolder.require();
         RoutePlan p = routePlanMapper.selectById(id);
-        if (p == null || !p.getUserId().equals(me.getId())) throw new BusinessException("无权操作");
+        if (p == null || !p.getUserId().equals(me.getId())) throw new BusinessException(ErrorCode.AUTH_002, "无权操作");
         routePlanMapper.deleteById(id);
         return Result.success();
     }
@@ -358,7 +359,7 @@ public class UserController {
     @PostMapping("/note/publish")
     public Result<TravelNote> publishNote(@RequestBody TravelNote body) {
         SysUser me = CurrentUserHolder.require();
-        if (body.getTitle() == null || body.getTitle().isEmpty()) throw new BusinessException("标题必填");
+        if (body.getTitle() == null || body.getTitle().isEmpty()) throw new BusinessException(ErrorCode.VAL_003, "标题必填");
         TravelNote n = new TravelNote();
         n.setUserId(me.getId());
         n.setTitle(body.getTitle());
@@ -385,7 +386,7 @@ public class UserController {
     public Result<Void> deleteNote(@PathVariable Long id) {
         SysUser me = CurrentUserHolder.require();
         TravelNote n = travelNoteMapper.selectById(id);
-        if (n == null || !n.getUserId().equals(me.getId())) throw new BusinessException("无权操作");
+        if (n == null || !n.getUserId().equals(me.getId())) throw new BusinessException(ErrorCode.AUTH_002, "无权操作");
         travelNoteMapper.deleteById(id);
         return Result.success();
     }
@@ -394,10 +395,10 @@ public class UserController {
     public Result<Void> likeNote(@PathVariable Long id) {
         SysUser me = CurrentUserHolder.require();
         TravelNote n = travelNoteMapper.selectById(id);
-        if (n == null) throw new BusinessException("游记不存在");
+        if (n == null) throw new BusinessException(ErrorCode.RES_001, "游记不存在");
         Long count = noteLikeMapper.selectCount(
                 new QueryWrapper<NoteLike>().eq("note_id", id).eq("user_id", me.getId()));
-        if (count > 0) throw new BusinessException("您已点赞过该游记");
+        if (count > 0) throw new BusinessException(ErrorCode.VAL_001, "您已点赞过该游记");
         NoteLike like = new NoteLike();
         like.setNoteId(id);
         like.setUserId(me.getId());
@@ -411,18 +412,18 @@ public class UserController {
     @PostMapping("/comment/scenic")
     public Result<ScenicComment> postComment(@RequestBody ScenicComment body) {
         SysUser me = CurrentUserHolder.require();
-        if (body.getScenicId() == null) throw new BusinessException("景点ID必填");
+        if (body.getScenicId() == null) throw new BusinessException(ErrorCode.VAL_001, "景点ID必填");
         if (body.getRating() == null || body.getRating() < 1 || body.getRating() > 5) {
-            throw new BusinessException("评分需在1-5之间");
+            throw new BusinessException(ErrorCode.VAL_001, "评分需在1-5之间");
         }
         if (body.getContent() == null || body.getContent().trim().isEmpty()) {
-            throw new BusinessException("评论内容不能为空");
+            throw new BusinessException(ErrorCode.VAL_002, "评论内容不能为空");
         }
         ScenicSpot s = scenicSpotMapper.selectById(body.getScenicId());
-        if (s == null) throw new BusinessException("景点不存在");
+        if (s == null) throw new BusinessException(ErrorCode.RES_002, "景点不存在");
         Long existing = scenicCommentMapper.selectCount(
                 new QueryWrapper<ScenicComment>().eq("scenic_id", body.getScenicId()).eq("user_id", me.getId()));
-        if (existing > 0) throw new BusinessException("您已评论过该景点，不能重复评论");
+        if (existing > 0) throw new BusinessException(ErrorCode.VAL_001, "您已评论过该景点，不能重复评论");
         ScenicComment c = new ScenicComment();
         c.setUserId(me.getId());
         c.setScenicId(body.getScenicId());
@@ -447,12 +448,12 @@ public class UserController {
     @PostMapping("/comment/note")
     public Result<NoteComment> postNoteComment(@RequestBody NoteComment body) {
         SysUser me = CurrentUserHolder.require();
-        if (body.getNoteId() == null) throw new BusinessException("游记ID必填");
+        if (body.getNoteId() == null) throw new BusinessException(ErrorCode.VAL_001, "游记ID必填");
         if (body.getContent() == null || body.getContent().trim().isEmpty()) {
-            throw new BusinessException("评论内容不能为空");
+            throw new BusinessException(ErrorCode.VAL_002, "评论内容不能为空");
         }
         TravelNote note = travelNoteMapper.selectById(body.getNoteId());
-        if (note == null) throw new BusinessException("游记不存在");
+        if (note == null) throw new BusinessException(ErrorCode.RES_001, "游记不存在");
 
         NoteComment c = new NoteComment();
         c.setNoteId(body.getNoteId());

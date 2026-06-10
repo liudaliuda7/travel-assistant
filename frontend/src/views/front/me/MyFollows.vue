@@ -1,11 +1,11 @@
 <template>
   <div>
-    <div class="section-title">我的关注</div>
+    <div class="section-title">{{ $t('me.follows.title') }}</div>
     <el-tabs v-model="activeTab">
-      <el-tab-pane label="关注列表" name="following">
+      <el-tab-pane :label="$t('me.follows.followingTab')" name="following">
         <el-row :gutter="12">
           <el-col :span="24" v-if="followingList.length === 0">
-            <el-empty description="还没有关注任何人" />
+            <el-empty :description="$t('me.follows.emptyFollowing')" />
           </el-col>
           <el-col :span="12" v-for="item in followingList" :key="item.userId" style="margin-bottom:12px">
             <el-card shadow="hover" class="user-card" @click="goProfile(item.userId)">
@@ -13,19 +13,19 @@
                 <el-avatar :size="48" :src="item.avatar || 'https://picsum.photos/seed/avatar/100/100'"/>
                 <div class="info-text">
                   <div class="nick">{{ item.nickname || item.username }}</div>
-                  <el-tag v-if="item.mutual" size="small" type="success">互相关注</el-tag>
-                  <el-tag v-else size="small" type="info">已关注</el-tag>
+                  <el-tag v-if="item.mutual" size="small" type="success">{{ $t('me.follows.mutual') }}</el-tag>
+                  <el-tag v-else size="small" type="info">{{ $t('me.follows.following') }}</el-tag>
                 </div>
-                <el-button size="small" type="danger" plain @click.stop="doUnfollow(item)">取消关注</el-button>
+                <el-button size="small" type="danger" plain @click.stop="doUnfollow(item)">{{ $t('me.follows.unfollow') }}</el-button>
               </div>
             </el-card>
           </el-col>
         </el-row>
       </el-tab-pane>
-      <el-tab-pane label="粉丝列表" name="followers">
+      <el-tab-pane :label="$t('me.follows.followersTab')" name="followers">
         <el-row :gutter="12">
           <el-col :span="24" v-if="followerList.length === 0">
-            <el-empty description="暂无粉丝" />
+            <el-empty :description="$t('me.follows.emptyFollowers')" />
           </el-col>
           <el-col :span="12" v-for="item in followerList" :key="item.userId" style="margin-bottom:12px">
             <el-card shadow="hover" class="user-card" @click="goProfile(item.userId)">
@@ -33,10 +33,10 @@
                 <el-avatar :size="48" :src="item.avatar || 'https://picsum.photos/seed/avatar/100/100'"/>
                 <div class="info-text">
                   <div class="nick">{{ item.nickname || item.username }}</div>
-                  <el-tag v-if="item.mutual" size="small" type="success">互相关注</el-tag>
-                  <el-tag v-else size="small" type="warning">粉丝</el-tag>
+                  <el-tag v-if="item.mutual" size="small" type="success">{{ $t('me.follows.mutual') }}</el-tag>
+                  <el-tag v-else size="small" type="warning">{{ $t('me.follows.follower') }}</el-tag>
                 </div>
-                <el-button v-if="!item.mutual" size="small" type="primary" @click.stop="doFollow(item)">回关</el-button>
+                <el-button v-if="!item.mutual" size="small" type="primary" @click.stop="doFollow(item)">{{ $t('me.follows.followBack') }}</el-button>
               </div>
             </el-card>
           </el-col>
@@ -49,9 +49,11 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
+import { useI18n } from 'vue-i18n'
 import { social } from '../../../api/modules'
 import { ElMessage } from 'element-plus'
 
+const { t } = useI18n()
 const router = useRouter()
 const activeTab = ref('following')
 const followingList = ref([])
@@ -71,13 +73,13 @@ function goProfile(userId) {
 
 async function doUnfollow(item) {
   await social.unfollow(item.userId)
-  ElMessage.success('已取消关注')
+  ElMessage.success(t('common.unfollowed'))
   followingList.value = followingList.value.filter(f => f.userId !== item.userId)
 }
 
 async function doFollow(item) {
   await social.follow(item.userId)
-  ElMessage.success('关注成功')
+  ElMessage.success(t('common.followSuccess'))
   item.mutual = true
 }
 </script>

@@ -1,48 +1,46 @@
 <template>
   <div>
     <div class="banner">
-      <div class="banner-title">发现你的下一段旅程 🌏</div>
-      <div class="banner-sub">景点 · 酒店 · 路线 · 美食 · 智能AI推荐</div>
-      <el-input v-model="kw" placeholder="搜景点、酒店、城市" style="width: 480px; margin-top:24px" size="large" @keyup.enter="search">
+      <div class="banner-title">{{ $t('home.banner.title') }} 🌏</div>
+      <div class="banner-sub">{{ $t('home.banner.subtitle') }}</div>
+      <el-input v-model="kw" :placeholder="$t('home.search.placeholder')" style="width: 480px; margin-top:24px" size="large" @keyup.enter="search">
         <template #append>
-          <el-button @click="search">搜索</el-button>
+          <el-button @click="search">{{ $t('common.search') }}</el-button>
         </template>
       </el-input>
     </div>
     <div class="page-container">
 
-      <!-- 智能行程规划入口 -->
-      <div class="section-title">智能行程规划</div>
+      <div class="section-title">{{ $t('home.aiPlan.title') }}</div>
       <el-card class="ai-plan-card">
         <div class="ai-plan-entry">
           <div class="ai-plan-left">
             <div class="ai-plan-icon">🤖</div>
             <div>
-              <div style="font-size:18px;font-weight:700;color:#333">AI 一键生成旅行路线</div>
-              <div style="color:#666;margin-top:6px">输入目的地、天数、预算，AI 根据真实数据为你智能规划每日行程</div>
+              <div style="font-size:18px;font-weight:700;color:#333">{{ $t('home.aiPlan.heading') }}</div>
+              <div style="color:#666;margin-top:6px">{{ $t('home.aiPlan.description') }}</div>
             </div>
           </div>
           <div class="ai-plan-form">
-            <el-input v-model="planForm.city" placeholder="目的地城市" style="width:130px" />
-            <el-input-number v-model="planForm.days" :min="1" :max="15" placeholder="天数" style="width:120px" controls-position="right" />
-            <el-input-number v-model="planForm.budget" :min="100" :step="500" placeholder="预算" style="width:150px" controls-position="right" />
-            <el-button type="primary" size="large" @click="goPlan">开始规划</el-button>
+            <el-input v-model="planForm.city" :placeholder="$t('home.aiPlan.cityPlaceholder')" style="width:130px" />
+            <el-input-number v-model="planForm.days" :min="1" :max="15" :placeholder="$t('common.days')" style="width:120px" controls-position="right" />
+            <el-input-number v-model="planForm.budget" :min="100" :step="500" :placeholder="$t('common.budget')" style="width:150px" controls-position="right" />
+            <el-button type="primary" size="large" @click="goPlan">{{ $t('home.aiPlan.startBtn') }}</el-button>
           </div>
         </div>
       </el-card>
 
-      <!-- 猜你喜欢推荐流 -->
       <div class="section-title">
-        <span>猜你喜欢</span>
-        <el-button v-if="store.isLogin" text type="primary" size="small" @click="refreshRecs" :loading="recLoading" style="margin-left:12px">换一批</el-button>
+        <span>{{ $t('home.recommend.title') }}</span>
+        <el-button v-if="store.isLogin" text type="primary" size="small" @click="refreshRecs" :loading="recLoading" style="margin-left:12px">{{ $t('home.recommend.refresh') }}</el-button>
       </div>
       <div class="rec-scroll-wrapper" v-if="recList.length > 0">
         <div class="rec-scroll">
           <div class="rec-card" v-for="item in recList" :key="item.type + '_' + item.id" @click="goRecDetail(item)">
             <div class="rec-card-img-wrap">
-              <img class="rec-card-cover" :src="item.cover" @error="e => e.target.src='https://placehold.co/300x200?text=旅游'" />
+              <img class="rec-card-cover" :src="item.cover" @error="e => e.target.src='https://placehold.co/300x200?text=Travel'" />
               <span class="rec-type-tag" :class="'tag-' + item.type">{{ typeLabel(item.type) }}</span>
-              <el-button class="rec-dislike-btn" circle size="small" @click.stop="dislikeItem(item)" title="不感兴趣">✕</el-button>
+              <el-button class="rec-dislike-btn" circle size="small" @click.stop="dislikeItem(item)" :title="$t('home.recommend.dislikeBtn')">✕</el-button>
             </div>
             <div class="rec-card-body">
               <div class="rec-card-name">{{ item.name }}</div>
@@ -55,45 +53,45 @@
           </div>
         </div>
       </div>
-      <el-empty v-else-if="!recLoading" description="暂无推荐" :image-size="60" />
+      <el-empty v-else-if="!recLoading" :description="$t('home.recommend.empty')" :image-size="60" />
 
-      <div class="section-title">热门景点</div>
+      <div class="section-title">{{ $t('home.hotScenics') }}</div>
       <div class="card-grid">
         <div class="card" v-for="s in data.hotScenics" :key="s.id" @click="$router.push('/front/scenic/'+s.id)">
           <img class="card-cover" :src="s.cover" />
           <div class="card-body">
             <div class="card-title">{{ s.name }}</div>
-            <div class="card-meta">{{ s.city }} · {{ s.level }} · 评分 {{ s.rating }}</div>
-            <div style="margin-top:6px"><span class="price">¥{{ s.ticketPrice }}</span> 起</div>
+            <div class="card-meta">{{ s.city }} · {{ s.level }} · {{ $t('common.rating') }} {{ s.rating }}</div>
+            <div style="margin-top:6px"><span class="price">¥{{ s.ticketPrice }}</span> {{ $t('common.startingFrom') }}</div>
           </div>
         </div>
       </div>
 
-      <div class="section-title">人气酒店</div>
+      <div class="section-title">{{ $t('home.hotHotels') }}</div>
       <div class="card-grid">
         <div class="card" v-for="h in data.hotHotels" :key="h.id" @click="$router.push('/front/hotel/'+h.id)">
           <img class="card-cover" :src="h.cover" />
           <div class="card-body">
             <div class="card-title">{{ h.name }}</div>
-            <div class="card-meta">{{ h.city }} · {{ h.star }}星 · 评分 {{ h.rating }}</div>
-            <div><span class="price">¥{{ h.price }}</span> /晚</div>
+            <div class="card-meta">{{ h.city }} · {{ h.star }}{{ $t('common.star') }} · {{ $t('common.rating') }} {{ h.rating }}</div>
+            <div><span class="price">¥{{ h.price }}</span> {{ $t('common.perNight') }}</div>
           </div>
         </div>
       </div>
 
-      <div class="section-title">推荐路线</div>
+      <div class="section-title">{{ $t('home.hotRoutes') }}</div>
       <div class="card-grid">
         <div class="card" v-for="r in data.hotRoutes" :key="r.id" @click="$router.push('/front/route/'+r.id)">
           <img class="card-cover" :src="r.cover" />
           <div class="card-body">
             <div class="card-title">{{ r.title }}</div>
-            <div class="card-meta">{{ r.city }} · {{ r.days }}日 · 评分 {{ r.rating }}</div>
-            <div><span class="price">¥{{ r.price }}</span> 起</div>
+            <div class="card-meta">{{ r.city }} · {{ r.days }}{{ $t('common.dayUnit') }} · {{ $t('common.rating') }} {{ r.rating }}</div>
+            <div><span class="price">¥{{ r.price }}</span> {{ $t('common.startingFrom') }}</div>
           </div>
         </div>
       </div>
 
-      <div class="section-title">最新分享</div>
+      <div class="section-title">{{ $t('home.recentShares') }}</div>
       <div class="card-grid">
         <div class="card" v-for="s in data.recentShares" :key="s.id" @click="$router.push('/front/share/'+s.id)">
           <img class="card-cover" :src="s.cover" />
@@ -104,10 +102,10 @@
         </div>
       </div>
 
-      <div class="section-title">精选游记</div>
+      <div class="section-title">{{ $t('home.hotNotes') }}</div>
       <div class="card-grid">
         <div class="card" v-for="n in data.hotNotes" :key="n.id" @click="$router.push('/front/note/'+n.id)">
-          <img class="card-cover" :src="n.cover" @error="e => e.target.src='https://placehold.co/600x400?text=游记'" />
+          <img class="card-cover" :src="n.cover" @error="e => e.target.src='https://placehold.co/600x400?text=Note'" />
           <div class="card-body">
             <div class="card-title">{{ n.title }}</div>
             <div class="card-meta">{{ n.city }} · 👍 {{ n.likeCount }} · 👁 {{ n.viewCount }}</div>
@@ -115,7 +113,7 @@
         </div>
       </div>
 
-      <div class="section-title">新闻资讯</div>
+      <div class="section-title">{{ $t('home.recentNews') }}</div>
       <el-card>
         <div v-for="n in data.recentNews" :key="n.id" style="padding:8px 0;border-bottom:1px dashed #eee;cursor:pointer" @click="$router.push('/front/news/'+n.id)">
           <div style="font-size:15px;font-weight:600">{{ n.title }}</div>
@@ -130,9 +128,11 @@
 import { ref, reactive, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
+import { useI18n } from 'vue-i18n'
 import { pub, recommend } from '../../api/modules'
 import { useUserStore } from '../../store/user'
 
+const { t } = useI18n()
 const router = useRouter()
 const store = useUserStore()
 const data = ref({ hotScenics: [], hotHotels: [], hotRoutes: [], recentShares: [], hotNotes: [], recentNews: [] })
@@ -169,24 +169,24 @@ async function refreshRecs() {
   try {
     const res = await recommend.refresh({ limit: 10 })
     recList.value = res.data || []
-    ElMessage.success('已刷新推荐')
+    ElMessage.success(t('home.recommend.refreshed'))
   } catch (e) {
-    ElMessage.error('刷新失败')
+    ElMessage.error(t('home.recommend.refreshFailed'))
   }
   recLoading.value = false
 }
 
 async function dislikeItem(item) {
   if (!store.isLogin) {
-    ElMessage.warning('请先登录')
+    ElMessage.warning(t('common.pleaseLogin'))
     return
   }
   try {
     await recommend.dislike({ targetType: item.type, targetId: item.id })
     recList.value = recList.value.filter(r => !(r.type === item.type && r.id === item.id))
-    ElMessage.success('已标记不感兴趣')
+    ElMessage.success(t('home.recommend.disliked'))
   } catch (e) {
-    ElMessage.error('操作失败')
+    ElMessage.error(t('common.operationFailed'))
   }
 }
 
@@ -201,10 +201,10 @@ function goRecDetail(item) {
 
 function typeLabel(type) {
   switch (type) {
-    case 'SCENIC': return '景点'
-    case 'HOTEL': return '酒店'
-    case 'FOOD': return '美食'
-    default: return '推荐'
+    case 'SCENIC': return t('common.type.scenic')
+    case 'HOTEL': return t('common.type.hotel')
+    case 'FOOD': return t('common.type.food')
+    default: return t('common.type.recommend')
   }
 }
 

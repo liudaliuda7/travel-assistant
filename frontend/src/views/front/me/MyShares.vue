@@ -1,35 +1,35 @@
 <template>
   <el-card>
     <div style="display:flex;justify-content:space-between;align-items:center">
-      <h3 style="margin:0">我的旅游分享</h3>
-      <el-button type="primary" @click="showDlg = true">+ 发布分享</el-button>
+      <h3 style="margin:0">{{ $t('me.shares.title') }}</h3>
+      <el-button type="primary" @click="showDlg = true">{{ $t('me.shares.publishBtn') }}</el-button>
     </div>
     <el-table :data="list" stripe style="margin-top:12px">
-      <el-table-column prop="title" label="标题" />
-      <el-table-column prop="city" label="城市" width="120" />
-      <el-table-column label="状态" width="110">
+      <el-table-column prop="title" :label="$t('common.title')" />
+      <el-table-column prop="city" :label="$t('common.city')" width="120" />
+      <el-table-column :label="$t('common.status')" width="110">
         <template #default="{row}">
-          <el-tag :type="row.auditStatus === 1 ? 'success' : 'warning'">{{ row.auditStatus === 1 ? '已发布' : '审核中' }}</el-tag>
+          <el-tag :type="row.auditStatus === 1 ? 'success' : 'warning'">{{ row.auditStatus === 1 ? $t('me.shares.published') : $t('common.status.pending') }}</el-tag>
         </template>
       </el-table-column>
-      <el-table-column prop="likeCount" label="赞" width="80" />
-      <el-table-column prop="viewCount" label="浏览" width="80" />
-      <el-table-column label="操作" width="120">
+      <el-table-column prop="likeCount" :label="$t('common.likes')" width="80" />
+      <el-table-column prop="viewCount" :label="$t('common.views')" width="80" />
+      <el-table-column :label="$t('common.actions')" width="120">
         <template #default="{row}">
-          <el-button size="small" type="danger" @click="remove(row)">删除</el-button>
+          <el-button size="small" type="danger" @click="remove(row)">{{ $t('common.delete') }}</el-button>
         </template>
       </el-table-column>
     </el-table>
-    <el-dialog v-model="showDlg" title="发布旅游分享" width="600px">
+    <el-dialog v-model="showDlg" :title="$t('me.shares.dialogTitle')" width="600px">
       <el-form :model="form" label-width="80px">
-        <el-form-item label="标题"><el-input v-model="form.title" /></el-form-item>
-        <el-form-item label="城市"><el-input v-model="form.city" /></el-form-item>
-        <el-form-item label="封面"><el-input v-model="form.cover" placeholder="图片URL，留空使用随机封面" /></el-form-item>
-        <el-form-item label="正文"><el-input v-model="form.content" type="textarea" :rows="6" /></el-form-item>
+        <el-form-item :label="$t('common.title')"><el-input v-model="form.title" /></el-form-item>
+        <el-form-item :label="$t('common.city')"><el-input v-model="form.city" /></el-form-item>
+        <el-form-item :label="$t('common.cover')"><el-input v-model="form.cover" :placeholder="$t('me.shares.coverPlaceholder')" /></el-form-item>
+        <el-form-item :label="$t('common.content')"><el-input v-model="form.content" type="textarea" :rows="6" /></el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="showDlg = false">取消</el-button>
-        <el-button type="primary" @click="submit">发布</el-button>
+        <el-button @click="showDlg = false">{{ $t('common.cancel') }}</el-button>
+        <el-button type="primary" @click="submit">{{ $t('common.publish') }}</el-button>
       </template>
     </el-dialog>
   </el-card>
@@ -37,23 +37,26 @@
 
 <script setup>
 import { reactive, ref, onMounted } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { user } from '../../../api/modules'
+
+const { t } = useI18n()
 const list = ref([]); const showDlg = ref(false)
 const form = reactive({ title: '', city: '', cover: '', content: '' })
 async function load() { list.value = (await user.myShares()).data }
 async function submit() {
-  if (!form.title) return ElMessage.warning('请填写标题')
+  if (!form.title) return ElMessage.warning(t('common.titleRequired'))
   await user.publishShare(form)
-  ElMessage.success('已发布')
+  ElMessage.success(t('me.shares.publishSuccess'))
   showDlg.value = false
   Object.assign(form, { title: '', city: '', cover: '', content: '' })
   load()
 }
 async function remove(row) {
-  await ElMessageBox.confirm('确定删除这篇分享？', '提示', { type: 'warning' })
+  await ElMessageBox.confirm(t('me.shares.deleteConfirm'), t('common.notice'), { type: 'warning' })
   await user.deleteShare(row.id)
-  ElMessage.success('已删除'); load()
+  ElMessage.success(t('common.deleteSuccess')); load()
 }
 onMounted(load)
 </script>

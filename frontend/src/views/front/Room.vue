@@ -1,18 +1,18 @@
 <template>
   <div class="room-page">
     <div class="page-header">
-      <h2>行程规划房间</h2>
+      <h2>{{ $t('room.title') }}</h2>
       <div>
-        <el-button type="primary" @click="showCreate = true">创建房间</el-button>
-        <el-button @click="showJoin = true">加入房间</el-button>
+        <el-button type="primary" @click="showCreate = true">{{ $t('room.create') }}</el-button>
+        <el-button @click="showJoin = true">{{ $t('room.join') }}</el-button>
       </div>
     </div>
 
     <div v-if="rooms.length === 0" class="empty-tip">
-      <el-empty description="暂无房间，快来创建或加入一个吧">
+      <el-empty :description="$t('room.empty')">
         <div class="empty-actions">
-          <el-button type="primary" @click="showCreate = true">创建房间</el-button>
-          <el-button @click="showJoin = true">通过房间码加入</el-button>
+          <el-button type="primary" @click="showCreate = true">{{ $t('room.create') }}</el-button>
+          <el-button @click="showJoin = true">{{ $t('room.joinByCode') }}</el-button>
         </div>
       </el-empty>
     </div>
@@ -22,50 +22,50 @@
         <div class="room-card-header">
           <span class="room-name">{{ r.roomName }}</span>
           <el-tag size="small" :type="r.ownerId === user.id ? 'warning' : ''">
-            {{ r.ownerId === user.id ? '我创建的' : '已加入' }}
+            {{ r.ownerId === user.id ? $t('room.ownerTag') : $t('room.joinedTag') }}
           </el-tag>
         </div>
         <div class="room-card-info">
-          <span>房间码：<strong>{{ r.roomCode }}</strong></span>
-          <span>成员：{{ r.memberCount }}人</span>
-          <span>房主：{{ r.ownerName }}</span>
+          <span>{{ $t('room.roomCode') }}<strong>{{ r.roomCode }}</strong></span>
+          <span>{{ $t('room.memberCount', { count: r.memberCount }) }}</span>
+          <span>{{ $t('room.owner') }}{{ r.ownerName }}</span>
         </div>
       </el-card>
     </div>
 
-    <el-dialog v-model="showCreate" title="创建房间" width="400px">
+    <el-dialog v-model="showCreate" :title="$t('room.create')" width="400px">
       <el-form @submit.prevent="handleCreate">
-        <el-form-item label="房间名称">
-          <el-input v-model="createForm.roomName" placeholder="请输入房间名称" maxlength="30" show-word-limit />
+        <el-form-item :label="$t('room.nameLabel')">
+          <el-input v-model="createForm.roomName" :placeholder="$t('room.namePlaceholder')" maxlength="30" show-word-limit />
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="showCreate = false">取消</el-button>
-        <el-button type="primary" @click="handleCreate" :loading="creating">创建</el-button>
+        <el-button @click="showCreate = false">{{ $t('common.cancel') }}</el-button>
+        <el-button type="primary" @click="handleCreate" :loading="creating">{{ $t('common.create') }}</el-button>
       </template>
     </el-dialog>
 
-    <el-dialog v-model="showCreateResult" title="创建成功" width="400px">
+    <el-dialog v-model="showCreateResult" :title="$t('room.createSuccess')" width="400px">
       <div style="text-align:center">
-        <p>房间创建成功！房间码为：</p>
+        <p>{{ $t('room.createResult.message') }}</p>
         <p style="font-size:32px;font-weight:bold;letter-spacing:4px;color:#409eff">{{ createdCode }}</p>
-        <p style="color:#999;font-size:12px">分享房间码给好友即可加入</p>
+        <p style="color:#999;font-size:12px">{{ $t('room.createResult.hint') }}</p>
       </div>
       <template #footer>
-        <el-button @click="copyCode">复制房间码</el-button>
-        <el-button type="primary" @click="$router.push('/front/room/' + createdCode)">进入房间</el-button>
+        <el-button @click="copyCode">{{ $t('room.copyCode') }}</el-button>
+        <el-button type="primary" @click="$router.push('/front/room/' + createdCode)">{{ $t('room.enterRoom') }}</el-button>
       </template>
     </el-dialog>
 
-    <el-dialog v-model="showJoin" title="加入房间" width="400px">
+    <el-dialog v-model="showJoin" :title="$t('room.join')" width="400px">
       <el-form @submit.prevent="handleJoin">
-        <el-form-item label="房间码">
-          <el-input v-model="joinCode" placeholder="请输入6位房间码" maxlength="6" style="text-transform:uppercase" />
+        <el-form-item :label="$t('room.codeLabel')">
+          <el-input v-model="joinCode" :placeholder="$t('room.codePlaceholder')" maxlength="6" style="text-transform:uppercase" />
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="showJoin = false">取消</el-button>
-        <el-button type="primary" @click="handleJoin" :loading="joining">加入</el-button>
+        <el-button @click="showJoin = false">{{ $t('common.cancel') }}</el-button>
+        <el-button type="primary" @click="handleJoin" :loading="joining">{{ $t('common.join') }}</el-button>
       </template>
     </el-dialog>
   </div>
@@ -77,7 +77,9 @@ import { useRouter } from 'vue-router'
 import { useUserStore } from '../../store/user'
 import { room } from '../../api/modules'
 import { ElMessage } from 'element-plus'
+import { useI18n } from 'vue-i18n'
 
+const { t } = useI18n()
 const router = useRouter()
 const store = useUserStore()
 const user = store.user
@@ -99,7 +101,7 @@ async function loadRooms() {
 
 async function handleCreate() {
   if (!createForm.value.roomName.trim()) {
-    return ElMessage.warning('请输入房间名称')
+    return ElMessage.warning(t('room.nameRequired'))
   }
   creating.value = true
   try {
@@ -110,7 +112,7 @@ async function handleCreate() {
     createForm.value.roomName = ''
     loadRooms()
   } catch (e) {
-    ElMessage.error(e.message || '创建失败')
+    ElMessage.error(e.message || t('room.createFailed'))
   } finally {
     creating.value = false
   }
@@ -118,18 +120,18 @@ async function handleCreate() {
 
 async function handleJoin() {
   if (!joinCode.value.trim()) {
-    return ElMessage.warning('请输入房间码')
+    return ElMessage.warning(t('room.codeRequired'))
   }
   joining.value = true
   try {
     const roomCode = joinCode.value.trim().toUpperCase()
     await room.join({ roomCode })
-    ElMessage.success('加入成功')
+    ElMessage.success(t('room.joinSuccess'))
     showJoin.value = false
     joinCode.value = ''
     router.push('/front/room/' + roomCode)
   } catch (e) {
-    ElMessage.error(e.message || '加入失败')
+    ElMessage.error(e.message || t('room.joinFailed'))
   } finally {
     joining.value = false
   }
@@ -137,7 +139,7 @@ async function handleJoin() {
 
 function copyCode() {
   navigator.clipboard.writeText(createdCode.value)
-  ElMessage.success('已复制房间码')
+  ElMessage.success(t('room.codeCopied'))
 }
 
 onMounted(loadRooms)

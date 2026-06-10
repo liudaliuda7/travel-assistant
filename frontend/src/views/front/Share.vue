@@ -1,12 +1,12 @@
 <template>
   <div class="page-container">
-    <div class="section-title">地方分享</div>
+    <div class="section-title">{{ $t('share.title') }}</div>
     <el-card>
       <el-form inline>
-        <el-form-item label="搜索"><el-input v-model="q.keyword" clearable @keyup.enter="load(1)" /></el-form-item>
-        <el-form-item label="城市"><el-input v-model="q.city" clearable /></el-form-item>
-        <el-button type="primary" @click="load(1)">查询</el-button>
-        <el-button type="success" @click="goPublish">+ 发布我的分享</el-button>
+        <el-form-item :label="$t('common.search')"><el-input v-model="q.keyword" clearable @keyup.enter="load(1)" /></el-form-item>
+        <el-form-item :label="$t('common.city')"><el-input v-model="q.city" clearable /></el-form-item>
+        <el-button type="primary" @click="load(1)">{{ $t('common.query') }}</el-button>
+        <el-button type="success" @click="goPublish">{{ $t('share.publishBtn') }}</el-button>
       </el-form>
     </el-card>
     <div class="card-grid" style="margin-top:16px">
@@ -14,7 +14,7 @@
         <img class="card-cover" :src="s.cover" />
         <div class="card-body">
           <div class="card-title">{{ s.title }}</div>
-          <div class="card-meta">{{ s.city }} · {{ s.nickname || s.username || '游客' }}</div>
+          <div class="card-meta">{{ s.city }} · {{ s.nickname || s.username || $t('common.tourist') }}</div>
           <div class="card-meta">👍 {{ s.likeCount }} · 👁 {{ s.viewCount }}</div>
         </div>
       </div>
@@ -28,15 +28,18 @@
 <script setup>
 import { reactive, ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
+import { useI18n } from 'vue-i18n'
 import { pub } from '../../api/modules'
 import { useUserStore } from '../../store/user'
 import { ElMessageBox } from 'element-plus'
+
+const { t } = useI18n()
 const router = useRouter(); const store = useUserStore()
 const list = ref([]); const total = ref(0)
 const q = reactive({ keyword: '', city: '', page: 1, size: 12 })
 async function load(p) { q.page = p; const r = await pub.shareList({...q}); list.value = r.data.records; total.value = r.data.total }
 async function goPublish() {
-  if (!store.isLogin) { await ElMessageBox.confirm('请先登录', '提示', { type: 'info' }); router.push('/login'); return }
+  if (!store.isLogin) { await ElMessageBox.confirm(t('common.pleaseLogin'), t('common.notice'), { type: 'info' }); router.push('/login'); return }
   router.push('/front/me/shares')
 }
 onMounted(() => load(1))

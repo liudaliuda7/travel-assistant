@@ -6,22 +6,22 @@
         <div class="profile-info">
           <h2>{{ profile.nickname || profile.username }}</h2>
           <div class="stats">
-            <span><strong>{{ profile.followingCount }}</strong> 关注</span>
-            <span><strong>{{ profile.followerCount }}</strong> 粉丝</span>
-            <span><strong>{{ profile.noteCount }}</strong> 游记</span>
-            <span><strong>{{ profile.shareCount }}</strong> 分享</span>
+            <span><strong>{{ profile.followingCount }}</strong> {{ $t('userProfile.following') }}</span>
+            <span><strong>{{ profile.followerCount }}</strong> {{ $t('userProfile.followers') }}</span>
+            <span><strong>{{ profile.noteCount }}</strong> {{ $t('common.type.note') }}</span>
+            <span><strong>{{ profile.shareCount }}</strong> {{ $t('common.type.share') }}</span>
           </div>
           <div class="actions" v-if="showFollowBtn">
-            <el-button v-if="profile.isFriend" type="success" disabled>互相关注</el-button>
-            <el-button v-else-if="profile.isFollowing" @click="doUnfollow" plain>取消关注</el-button>
-            <el-button v-else type="primary" @click="doFollow">关注</el-button>
+            <el-button v-if="profile.isFriend" type="success" disabled>{{ $t('me.follows.mutual') }}</el-button>
+            <el-button v-else-if="profile.isFollowing" @click="doUnfollow" plain>{{ $t('me.follows.unfollow') }}</el-button>
+            <el-button v-else type="primary" @click="doFollow">{{ $t('common.follow') }}</el-button>
           </div>
         </div>
       </div>
     </el-card>
 
     <el-tabs v-model="activeTab" style="margin-top:20px" v-if="profile">
-      <el-tab-pane label="游记" name="notes">
+      <el-tab-pane :label="$t('common.type.note')" name="notes">
         <el-row :gutter="16">
           <el-col :span="8" v-for="n in profile.notes" :key="n.id" style="margin-bottom:16px">
             <el-card shadow="hover" class="note-card" @click="$router.push('/front/note/' + n.id)">
@@ -33,11 +33,11 @@
             </el-card>
           </el-col>
           <el-col :span="24" v-if="profile.notes && profile.notes.length === 0">
-            <el-empty description="暂无游记" />
+            <el-empty :description="$t('userProfile.noNotes')" />
           </el-col>
         </el-row>
       </el-tab-pane>
-      <el-tab-pane label="分享" name="shares">
+      <el-tab-pane :label="$t('common.type.share')" name="shares">
         <el-row :gutter="16">
           <el-col :span="8" v-for="s in profile.shares" :key="s.id" style="margin-bottom:16px">
             <el-card shadow="hover" class="note-card" @click="$router.push('/front/share/' + s.id)">
@@ -49,7 +49,7 @@
             </el-card>
           </el-col>
           <el-col :span="24" v-if="profile.shares && profile.shares.length === 0">
-            <el-empty description="暂无分享" />
+            <el-empty :description="$t('userProfile.noShares')" />
           </el-col>
         </el-row>
       </el-tab-pane>
@@ -61,10 +61,12 @@
 <script setup>
 import { ref, onMounted, computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { useI18n } from 'vue-i18n'
 import { useUserStore } from '../../store/user'
 import { social } from '../../api/modules'
 import { ElMessage } from 'element-plus'
 
+const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
 const store = useUserStore()
@@ -93,7 +95,7 @@ async function doFollow() {
   profile.value.isFollowing = true
   profile.value.followerCount++
   profile.value.isFriend = profile.value.isFollower
-  ElMessage.success('关注成功')
+  ElMessage.success(t('common.followSuccess'))
 }
 
 async function doUnfollow() {
@@ -101,7 +103,7 @@ async function doUnfollow() {
   profile.value.isFollowing = false
   profile.value.followerCount--
   profile.value.isFriend = false
-  ElMessage.success('已取消关注')
+  ElMessage.success(t('common.unfollowed'))
 }
 </script>
 

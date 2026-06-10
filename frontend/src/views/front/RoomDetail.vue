@@ -5,17 +5,17 @@
       <div class="room-title">
         <h3>{{ roomInfo.roomName }}</h3>
         <el-tag size="small">{{ roomInfo.roomCode }}</el-tag>
-        <el-button text size="small" @click="copyCode">复制</el-button>
+        <el-button text size="small" @click="copyCode">{{ $t('common.copy') }}</el-button>
       </div>
       <div>
-        <el-button v-if="isOwner" type="danger" size="small" @click="handleClose">关闭房间</el-button>
-        <el-button v-else size="small" @click="handleLeave">离开房间</el-button>
-        <el-button size="small" @click="$router.push('/front/room')">返回列表</el-button>
+        <el-button v-if="isOwner" type="danger" size="small" @click="handleClose">{{ $t('room.detail.close') }}</el-button>
+        <el-button v-else size="small" @click="handleLeave">{{ $t('room.detail.leave') }}</el-button>
+        <el-button size="small" @click="$router.push('/front/room')">{{ $t('room.detail.backToList') }}</el-button>
       </div>
     </div>
 
     <el-tabs v-model="activeTab" class="room-tabs">
-      <el-tab-pane label="聊天" name="chat">
+      <el-tab-pane :label="$t('room.detail.chatTab')" name="chat">
         <div class="room-body">
           <div class="chat-area">
             <div class="chat-messages" ref="messagesRef">
@@ -33,27 +33,27 @@
               </div>
             </div>
             <div class="chat-input">
-              <el-input v-model="inputMsg" placeholder="输入消息..." @keyup.enter="sendMessage" :disabled="!connected" />
-              <el-button type="primary" @click="sendMessage" :disabled="!connected || !inputMsg.trim()">发送</el-button>
+              <el-input v-model="inputMsg" :placeholder="$t('room.detail.inputPlaceholder')" @keyup.enter="sendMessage" :disabled="!connected" />
+              <el-button type="primary" @click="sendMessage" :disabled="!connected || !inputMsg.trim()">{{ $t('common.send') }}</el-button>
             </div>
           </div>
 
           <div class="member-panel">
-            <h4>成员 ({{ members.length }})</h4>
+            <h4>{{ $t('room.detail.members') }} ({{ members.length }})</h4>
             <div class="member-list">
               <div v-for="m in members" :key="m.id" class="member-item">
                 <el-avatar :size="32" :src="m.avatar || undefined">{{ (m.nickname || '?')[0] }}</el-avatar>
                 <div class="member-info">
                   <span class="member-name">{{ m.nickname }}</span>
-                  <el-tag v-if="m.role === 'OWNER'" size="small" type="warning">房主</el-tag>
+                  <el-tag v-if="m.role === 'OWNER'" size="small" type="warning">{{ $t('room.detail.ownerTag') }}</el-tag>
                 </div>
-                <el-button v-if="isOwner && m.userId !== user.id" text type="danger" size="small" @click="handleKick(m.userId)">移除</el-button>
+                <el-button v-if="isOwner && m.userId !== user.id" text type="danger" size="small" @click="handleKick(m.userId)">{{ $t('common.remove') }}</el-button>
               </div>
             </div>
           </div>
         </div>
       </el-tab-pane>
-      <el-tab-pane label="行程白板" name="whiteboard">
+      <el-tab-pane :label="$t('room.detail.whiteboardTab')" name="whiteboard">
         <div class="whiteboard-container" ref="whiteboardContainerRef" @mousemove="handleMouseMove" @mouseleave="handleMouseLeave">
           <WhiteboardPanel ref="whiteboardRef" :code="code" />
           <!-- Remote cursors -->
@@ -74,7 +74,7 @@
     </template>
 
     <div v-if="!connected" class="connection-status">
-      <el-tag type="info">正在连接...</el-tag>
+      <el-tag type="info">{{ $t('room.detail.connecting') }}</el-tag>
     </div>
   </div>
 </template>
@@ -86,6 +86,7 @@ import { useUserStore } from '../../store/user'
 import { room } from '../../api/modules'
 import { createStompClient } from '../../utils/websocket'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import { useI18n } from 'vue-i18n'
 import dayjs from 'dayjs'
 import WhiteboardPanel from './whiteboard/WhiteboardPanel.vue'
 
@@ -94,6 +95,8 @@ const router = useRouter()
 const store = useUserStore()
 const user = store.user
 const code = route.params.code
+
+const { t } = useI18n()
 
 const roomInfo = ref({})
 const members = ref([])
@@ -129,7 +132,7 @@ async function loadRoomInfo() {
     roomInfo.value = res.data.room
     members.value = res.data.members
   } catch (e) {
-    ElMessage.error('房间不存在或已关闭')
+    ElMessage.error(t('room.detail.notFound'))
     router.push('/front/room')
   }
 }
@@ -161,13 +164,13 @@ function connectWebSocket() {
       const msg = JSON.parse(message.body)
 
       if (msg.type === 'ROOM_CLOSED') {
-        ElMessage.warning('房间已被房主关闭')
+        ElMessage.warning(t('room.detail.closedMsg'))
         router.push('/front/room')
         return
       }
 
       if (msg.type === 'KICK' && msg.targetUserId === user.id) {
-        ElMessage.warning('您已被房主移出房间')
+        ElMessage.warning(t('room.detail.kickedMsg'))
         router.push('/front/room')
         return
       }
@@ -239,24 +242,24 @@ function scrollToBottom() {
 
 function copyCode() {
   navigator.clipboard.writeText(code)
-  ElMessage.success('已复制房间码')
+  ElMessage.success(t('room.codeCopied'))
 }
 
 async function handleLeave() {
-  await ElMessageBox.confirm('确定要离开房间吗？', '提示')
+  await ElMessageBox.confirm(t('room.detail.leaveConfirm'), t('common.notice'))
   await room.leave(code)
   router.push('/front/room')
 }
 
 async function handleClose() {
-  await ElMessageBox.confirm('关闭房间后所有成员将被移出，确定吗？', '警告', { type: 'warning' })
+  await ElMessageBox.confirm(t('room.detail.closeConfirm'), t('common.warning'), { type: 'warning' })
   await room.close(code)
-  ElMessage.success('房间已关闭')
+  ElMessage.success(t('room.detail.closed'))
   router.push('/front/room')
 }
 
 async function handleKick(userId) {
-  await ElMessageBox.confirm('确定移除该成员？', '提示')
+  await ElMessageBox.confirm(t('room.detail.kickConfirm'), t('common.notice'))
   await room.kick(code, userId)
 }
 

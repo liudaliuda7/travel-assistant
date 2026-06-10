@@ -1,24 +1,24 @@
 <template>
   <div class="page-container">
-    <div class="section-title">智能行程规划</div>
+    <div class="section-title">{{ $t('ai.plan.title') }}</div>
 
     <!-- Input Form -->
     <el-card style="margin-bottom:24px">
       <div class="plan-form-row">
         <div class="plan-form-item">
-          <label>目的地</label>
-          <el-input v-model="form.city" placeholder="如：北京、杭州、三亚" />
+          <label>{{ $t('ai.plan.destination') }}</label>
+          <el-input v-model="form.city" :placeholder="$t('ai.plan.cityPlaceholder')" />
         </div>
         <div class="plan-form-item">
-          <label>天数</label>
+          <label>{{ $t('common.days') }}</label>
           <el-input-number v-model="form.days" :min="1" :max="15" controls-position="right" />
         </div>
         <div class="plan-form-item">
-          <label>预算 (元)</label>
+          <label>{{ $t('ai.plan.budgetLabel') }}</label>
           <el-input-number v-model="form.budget" :min="100" :step="500" controls-position="right" />
         </div>
         <el-button type="primary" size="large" :loading="loading" @click="generate" style="align-self:flex-end">
-          生成行程
+          {{ $t('ai.plan.generateBtn') }}
         </el-button>
       </div>
     </el-card>
@@ -28,16 +28,16 @@
       <el-card style="margin-bottom:16px">
         <div class="result-header">
           <div>
-            <span style="font-size:20px;font-weight:700">{{ result.city }} {{ result.days }}日行程规划</span>
-            <el-tag style="margin-left:12px" type="success">AI 生成</el-tag>
-            <el-tag v-if="result.overBudget" style="margin-left:8px" type="danger">超出预算</el-tag>
+            <span style="font-size:20px;font-weight:700">{{ result.city }} {{ result.days }}{{ $t('ai.plan.dayPlan') }}</span>
+            <el-tag style="margin-left:12px" type="success">{{ $t('ai.plan.aiGenerated') }}</el-tag>
+            <el-tag v-if="result.overBudget" style="margin-left:8px" type="danger">{{ $t('ai.plan.overBudget') }}</el-tag>
           </div>
           <div class="result-stats">
-            <span>预算 ¥{{ result.budget }}</span>
-            <span :style="result.overBudget ? 'color:#f56c6c;font-weight:700' : ''">预估花费 ¥{{ result.totalCost }}</span>
-            <span>景点 {{ result.scenicCount }} 个</span>
-            <span>酒店 {{ result.hotelCount }} 家</span>
-            <span>美食 {{ result.foodCount }} 种</span>
+            <span>{{ $t('common.budget') }} ¥{{ result.budget }}</span>
+            <span :style="result.overBudget ? 'color:#f56c6c;font-weight:700' : ''">{{ $t('ai.plan.estimatedCost') }} ¥{{ result.totalCost }}</span>
+            <span>{{ $t('ai.plan.scenicCount', { count: result.scenicCount }) }}</span>
+            <span>{{ $t('ai.plan.hotelCount', { count: result.hotelCount }) }}</span>
+            <span>{{ $t('ai.plan.foodCount', { count: result.foodCount }) }}</span>
           </div>
           <!-- Weather Tips -->
           <div v-if="result.weatherTips && result.weatherTips.length" class="weather-tips-section">
@@ -56,8 +56,8 @@
               <span class="ws-text">{{ result.weather.text }}</span>
             </div>
             <div class="weather-summary-right">
-              <span>{{ result.weather.windDir }} {{ result.weather.windScale }}级</span>
-              <span>湿度 {{ result.weather.humidity }}%</span>
+              <span>{{ result.weather.windDir }} {{ result.weather.windScale }}{{ $t('common.level') }}</span>
+              <span>{{ $t('scenic.weather.humidity') }} {{ result.weather.humidity }}%</span>
               <span v-if="result.airQuality">AQI {{ result.airQuality.aqi }} {{ result.airQuality.category }}</span>
             </div>
           </div>
@@ -71,7 +71,7 @@
       <el-card v-for="day in result.schedule" :key="day.day" style="margin-bottom:16px">
         <template #header>
           <div style="display:flex;align-items:center;justify-content:space-between">
-            <span style="font-size:16px;font-weight:700">第 {{ day.day }} 天</span>
+            <span style="font-size:16px;font-weight:700">{{ $t('ai.plan.dayN', { n: day.day }) }}</span>
             <span v-if="day.weather" class="day-weather-badge">
               {{ day.weather.text }} {{ day.weather.tempMin }}°~{{ day.weather.tempMax }}°
             </span>
@@ -80,16 +80,16 @@
 
         <!-- Morning -->
         <div v-if="day.morning" class="period-block">
-          <div class="period-label morning">上午</div>
+          <div class="period-label morning">{{ $t('common.morning') }}</div>
           <div class="period-content">
             <img v-if="day.morning.cover" :src="day.morning.cover" class="period-cover" />
             <div class="period-info">
               <div class="period-name">{{ day.morning.name }}</div>
               <div class="period-desc">{{ day.morning.description }}</div>
               <div class="period-meta">
-                <el-tag size="small">{{ day.morning.type === 'scenic' ? '景点' : '美食' }}</el-tag>
+                <el-tag size="small">{{ day.morning.type === 'scenic' ? $t('common.type.scenic') : $t('common.type.food') }}</el-tag>
                 <span v-if="day.morning.price">¥{{ day.morning.price }}</span>
-                <span v-if="day.morning.rating">评分 {{ day.morning.rating }}</span>
+                <span v-if="day.morning.rating">{{ $t('common.rating') }} {{ day.morning.rating }}</span>
               </div>
               <div v-if="day.morning.tip" class="weather-tip-inline">💡 {{ day.morning.tip }}</div>
             </div>
@@ -98,7 +98,7 @@
 
         <!-- Noon Rest (high temp) -->
         <div v-if="day.noon" class="period-block noon-rest-block">
-          <div class="period-label noon">🌡 午休</div>
+          <div class="period-label noon">🌡 {{ $t('ai.plan.noonRest') }}</div>
           <div class="noon-rest-content">
             <span class="noon-rest-name">{{ day.noon.name }}</span>
             <span class="noon-rest-desc">{{ day.noon.description }}</span>
@@ -108,16 +108,16 @@
 
         <!-- Afternoon -->
         <div v-if="day.afternoon" class="period-block">
-          <div class="period-label afternoon">下午</div>
+          <div class="period-label afternoon">{{ $t('common.afternoon') }}</div>
           <div class="period-content">
             <img v-if="day.afternoon.cover" :src="day.afternoon.cover" class="period-cover" />
             <div class="period-info">
               <div class="period-name">{{ day.afternoon.name }}</div>
               <div class="period-desc">{{ day.afternoon.description }}</div>
               <div class="period-meta">
-                <el-tag size="small">{{ day.afternoon.type === 'scenic' ? '景点' : '美食' }}</el-tag>
+                <el-tag size="small">{{ day.afternoon.type === 'scenic' ? $t('common.type.scenic') : $t('common.type.food') }}</el-tag>
                 <span v-if="day.afternoon.price">¥{{ day.afternoon.price }}</span>
-                <span v-if="day.afternoon.rating">评分 {{ day.afternoon.rating }}</span>
+                <span v-if="day.afternoon.rating">{{ $t('common.rating') }} {{ day.afternoon.rating }}</span>
               </div>
               <div v-if="day.afternoon.tip" class="weather-tip-inline">💡 {{ day.afternoon.tip }}</div>
             </div>
@@ -126,20 +126,20 @@
 
         <!-- Evening -->
         <div v-if="day.evening" class="period-block">
-          <div class="period-label evening">晚上</div>
+          <div class="period-label evening">{{ $t('common.evening') }}</div>
           <div class="period-content evening-content">
             <div v-if="day.evening.foodName" class="evening-item">
               <img v-if="day.evening.foodCover" :src="day.evening.foodCover" class="period-cover-sm" />
               <div>
                 <div class="period-name">{{ day.evening.foodName }}</div>
-                <div class="period-meta"><el-tag size="small" type="warning">美食</el-tag><span v-if="day.evening.foodPrice">¥{{ day.evening.foodPrice }}</span></div>
+                <div class="period-meta"><el-tag size="small" type="warning">{{ $t('common.type.food') }}</el-tag><span v-if="day.evening.foodPrice">¥{{ day.evening.foodPrice }}</span></div>
               </div>
             </div>
             <div v-if="day.evening.hotelName" class="evening-item">
               <img v-if="day.evening.hotelCover" :src="day.evening.hotelCover" class="period-cover-sm" />
               <div>
                 <div class="period-name">{{ day.evening.hotelName }}</div>
-                <div class="period-meta"><el-tag size="small" type="info">住宿</el-tag><span>{{ day.evening.hotelStar }}星</span><span v-if="day.evening.hotelPrice">¥{{ day.evening.hotelPrice }}/晚</span></div>
+                <div class="period-meta"><el-tag size="small" type="info">{{ $t('ai.plan.accommodation') }}</el-tag><span>{{ day.evening.hotelStar }}{{ $t('common.star') }}</span><span v-if="day.evening.hotelPrice">¥{{ day.evening.hotelPrice }}{{ $t('common.perNight') }}</span></div>
               </div>
             </div>
           </div>
@@ -149,21 +149,21 @@
       <!-- Save button -->
       <div style="text-align:center;padding:24px 0">
         <el-button type="success" size="large" @click="savePlan" :loading="saving">
-          保存为「我的路线规划」
+          {{ $t('ai.plan.saveBtn') }}
         </el-button>
         <el-button type="warning" size="large" @click="viewOnMap">
-          在地图上查看路线
+          {{ $t('ai.plan.viewOnMap') }}
         </el-button>
         <el-button type="primary" size="large" @click="showImportDialog" :loading="importing">
-          导入白板
+          {{ $t('ai.plan.importWhiteboard') }}
         </el-button>
       </div>
     </div>
 
     <!-- Import to whiteboard dialog -->
-    <el-dialog v-model="importDialogVisible" title="导入到房间白板" width="440px">
+    <el-dialog v-model="importDialogVisible" :title="$t('ai.plan.importDialog.title')" width="440px">
       <div v-if="myRooms.length === 0" style="text-align:center;color:#999;padding:20px 0">
-        暂无可用房间，请先创建或加入一个房间
+        {{ $t('ai.plan.importDialog.noRooms') }}
       </div>
       <div v-else class="room-select-list">
         <div
@@ -174,26 +174,28 @@
           @click="selectedRoomCode = r.roomCode"
         >
           <div class="room-select-name">{{ r.roomName }}</div>
-          <div class="room-select-code">房间码：{{ r.roomCode }}</div>
+          <div class="room-select-code">{{ $t('room.roomCode') }}{{ r.roomCode }}</div>
         </div>
       </div>
       <template #footer>
-        <el-button @click="importDialogVisible = false">取消</el-button>
-        <el-button type="primary" @click="doImport" :disabled="!selectedRoomCode" :loading="importing">确认导入</el-button>
+        <el-button @click="importDialogVisible = false">{{ $t('common.cancel') }}</el-button>
+        <el-button type="primary" @click="doImport" :disabled="!selectedRoomCode" :loading="importing">{{ $t('ai.plan.importDialog.confirm') }}</el-button>
       </template>
     </el-dialog>
 
     <!-- Empty state -->
-    <el-empty v-if="!result && !loading" description="输入目的地、天数和预算，AI 将为你智能生成旅行路线" />
+    <el-empty v-if="!result && !loading" :description="$t('ai.plan.emptyHint')" />
   </div>
 </template>
 
 <script setup>
 import { ref, reactive, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'
 import { ai, user, room } from '../../api/modules'
 
+const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
 const loading = ref(false)
@@ -217,7 +219,7 @@ onMounted(() => {
 })
 
 async function generate() {
-  if (!form.city) return ElMessage.warning('请输入目的地')
+  if (!form.city) return ElMessage.warning(t('ai.plan.cityRequired'))
   loading.value = true
   result.value = null
   try {
@@ -242,10 +244,10 @@ async function savePlan() {
       status: 'CONFIRMED',
       source: 'AI'
     })
-    ElMessage.success('已保存到「我的路线规划」')
+    ElMessage.success(t('ai.plan.saved'))
     router.push('/front/me/plans')
   } catch (e) {
-    ElMessage.error('保存失败，请先登录')
+    ElMessage.error(t('ai.plan.saveFailed'))
   } finally {
     saving.value = false
   }
@@ -259,7 +261,7 @@ function viewOnMap() {
     if (day.afternoon && day.afternoon.type === 'scenic') spotIds.push(day.afternoon.id)
   }
   if (spotIds.length < 2) {
-    ElMessage.warning('景点不足2个，无法生成地图路线')
+    ElMessage.warning(t('ai.plan.notEnoughSpots'))
     return
   }
   router.push({ path: '/front/route-map', query: { city: result.value.city, spotIds: spotIds.join(',') } })
@@ -272,7 +274,7 @@ async function showImportDialog() {
     selectedRoomCode.value = ''
     importDialogVisible.value = true
   } catch (e) {
-    ElMessage.error('请先登录')
+    ElMessage.error(t('common.pleaseLogin'))
   }
 }
 
@@ -331,11 +333,11 @@ async function doImport() {
       }
     }
     await room.whiteboardImport(selectedRoomCode.value, { items, days: result.value.days })
-    ElMessage.success('已成功导入到白板，正在跳转...')
+    ElMessage.success(t('ai.plan.importSuccess'))
     importDialogVisible.value = false
     router.push('/front/room/' + selectedRoomCode.value + '?tab=whiteboard')
   } catch (e) {
-    ElMessage.error('导入失败')
+    ElMessage.error(t('ai.plan.importFailed'))
   } finally {
     importing.value = false
   }
