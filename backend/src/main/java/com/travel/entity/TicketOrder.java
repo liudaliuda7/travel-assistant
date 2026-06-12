@@ -24,10 +24,14 @@ public class TicketOrder {
     private String contactName;
     private String contactPhone;
     private String status;
+    private String payMethod;
+    private LocalDateTime payTime;
     private LocalDateTime createTime;
     @TableLogic
     private Integer deleted;
 
     @TableField(exist = false)
     private String username;
+    @TableField(exist = false)
+    private String paymentNo;
 }

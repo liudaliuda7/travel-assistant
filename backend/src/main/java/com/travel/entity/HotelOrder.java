@@ -9,6 +9,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
+
 @Data
 @TableName("hotel_order")
 public class HotelOrder {
@@ -25,10 +26,14 @@ public class HotelOrder {
     private String contactName;
     private String contactPhone;
     private String status;
+    private String payMethod;
+    private LocalDateTime payTime;
     private LocalDateTime createTime;
     @TableLogic
     private Integer deleted;
 
     @TableField(exist = false)
     private String username;
+    @TableField(exist = false)
+    private String paymentNo;
 }

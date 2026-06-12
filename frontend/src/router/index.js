@@ -25,6 +25,7 @@ const frontChildren = [
   { path: 'user/:id', component: () => import('../views/front/UserProfile.vue') },
   { path: 'room', component: () => import('../views/front/Room.vue'), meta: { requireAuth: true } },
   { path: 'room/:code', component: () => import('../views/front/RoomDetail.vue'), meta: { requireAuth: true } },
+  { path: 'payment/:paymentNo', component: () => import('../views/front/Payment.vue'), meta: { requireAuth: true } },
   {
     path: 'me', component: () => import('../views/front/Me.vue'), meta: { requireAuth: true },
     children: [
@@ -69,6 +70,7 @@ const adminChildren = [
   { path: 'weather-config', component: () => import('../views/admin/WeatherConfig.vue') },
   { path: 'social-manage', component: () => import('../views/admin/SocialManage.vue') },
   { path: 'language', component: () => import('../views/admin/LanguageManage.vue') },
+  { path: 'payment-transactions', component: () => import('../views/admin/PaymentTransactions.vue') },
   { path: 'profile', component: () => import('../views/admin/AdminProfile.vue') }
 ]
 

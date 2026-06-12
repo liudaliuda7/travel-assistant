@@ -12,6 +12,7 @@ import com.travel.mapper.*;
 import com.travel.service.CouponService;
 import com.travel.service.RecommendationService;
 import com.travel.service.NotificationService;
+import com.travel.service.PaymentService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
@@ -42,6 +43,7 @@ public class UserController {
     @Autowired private RecommendationService recommendationService;
     @Autowired private NotificationService notificationService;
     @Autowired private CouponService couponService;
+    @Autowired private PaymentService paymentService;
 
     // ---------- Ticket order ----------
     @PostMapping("/ticket/book")
@@ -85,13 +87,15 @@ public class UserController {
 
         o.setContactName(body.get("contactName") == null ? me.getNickname() : String.valueOf(body.get("contactName")));
         o.setContactPhone(body.get("contactPhone") == null ? me.getPhone() : String.valueOf(body.get("contactPhone")));
-        o.setStatus("PAID");
+        o.setStatus("PENDING");
         ticketOrderMapper.insert(o);
 
-        couponService.earnPoints(me.getId(), finalPrice, o.getOrderNo(), "门票订单返积分");
+        String payMethod = body.get("payMethod") == null ? "ALIPAY" : String.valueOf(body.get("payMethod"));
+        Map<String, String> payInfo = paymentService.createPayment(o.getOrderNo(), "TICKET", me.getId(), finalPrice, payMethod);
+        o.setPaymentNo(payInfo.get("paymentNo"));
 
-        notificationService.send(me.getId(), "ORDER_STATUS", "门票订单支付成功",
-                "您的门票订单 " + o.getOrderNo() + " 已支付成功，景点：" + s.getName(), o.getId(), "TICKET_ORDER");
+        notificationService.send(me.getId(), "ORDER_STATUS", "门票订单已创建",
+                "您的门票订单 " + o.getOrderNo() + " 已创建，请在30分钟内完成支付", o.getId(), "TICKET_ORDER");
         recommendationService.recordBehavior(me.getId(), "ORDER", "SCENIC", s.getId(), s.getCity());
         return Result.success(o);
     }
@@ -109,8 +113,11 @@ public class UserController {
         SysUser me = CurrentUserHolder.require();
         TicketOrder o = ticketOrderMapper.selectById(id);
         if (o == null || !o.getUserId().equals(me.getId())) throw new BusinessException(ErrorCode.RES_004, "订单不存在");
+        if (!"PENDING".equals(o.getStatus())) throw new BusinessException(ErrorCode.PAY_004, "当前状态不可取消");
         o.setStatus("CANCELLED");
         ticketOrderMapper.updateById(o);
+        couponService.restoreCouponByOrderNo(o.getOrderNo());
+        couponService.restorePointsByOrderNo(me.getId(), o.getOrderNo());
         notificationService.send(me.getId(), "ORDER_STATUS", "门票订单已取消",
                 "您已成功取消门票订单 " + o.getOrderNo(), o.getId(), "TICKET_ORDER");
         return Result.success();
@@ -162,13 +169,15 @@ public class UserController {
 
         o.setContactName(body.get("contactName") == null ? me.getNickname() : String.valueOf(body.get("contactName")));
         o.setContactPhone(body.get("contactPhone") == null ? me.getPhone() : String.valueOf(body.get("contactPhone")));
-        o.setStatus("PAID");
+        o.setStatus("PENDING");
         hotelOrderMapper.insert(o);
 
-        couponService.earnPoints(me.getId(), finalPrice, o.getOrderNo(), "酒店订单返积分");
+        String payMethod = body.get("payMethod") == null ? "ALIPAY" : String.valueOf(body.get("payMethod"));
+        Map<String, String> payInfo = paymentService.createPayment(o.getOrderNo(), "HOTEL", me.getId(), finalPrice, payMethod);
+        o.setPaymentNo(payInfo.get("paymentNo"));
 
-        notificationService.send(me.getId(), "ORDER_STATUS", "酒店订单支付成功",
-                "您的酒店订单 " + o.getOrderNo() + " 已支付成功，酒店：" + h.getName(), o.getId(), "HOTEL_ORDER");
+        notificationService.send(me.getId(), "ORDER_STATUS", "酒店订单已创建",
+                "您的酒店订单 " + o.getOrderNo() + " 已创建，请在30分钟内完成支付", o.getId(), "HOTEL_ORDER");
         recommendationService.recordBehavior(me.getId(), "ORDER", "HOTEL", h.getId(), h.getCity());
         return Result.success(o);
     }
@@ -186,8 +195,11 @@ public class UserController {
         SysUser me = CurrentUserHolder.require();
         HotelOrder o = hotelOrderMapper.selectById(id);
         if (o == null || !o.getUserId().equals(me.getId())) throw new BusinessException(ErrorCode.RES_004, "订单不存在");
+        if (!"PENDING".equals(o.getStatus())) throw new BusinessException(ErrorCode.PAY_004, "当前状态不可取消");
         o.setStatus("CANCELLED");
         hotelOrderMapper.updateById(o);
+        couponService.restoreCouponByOrderNo(o.getOrderNo());
+        couponService.restorePointsByOrderNo(me.getId(), o.getOrderNo());
         notificationService.send(me.getId(), "ORDER_STATUS", "酒店订单已取消",
                 "您已成功取消酒店订单 " + o.getOrderNo(), o.getId(), "HOTEL_ORDER");
         return Result.success();

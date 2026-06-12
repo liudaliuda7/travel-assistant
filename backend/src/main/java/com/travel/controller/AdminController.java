@@ -13,6 +13,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.web.bind.annotation.*;
 
+import javax.servlet.http.HttpServletResponse;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -46,6 +47,9 @@ public class AdminController {
     @Autowired private PointsRecordMapper pointsRecordMapper;
     @Autowired private CouponService couponService;
     @Autowired private com.travel.service.SocialService socialService;
+    @Autowired private PaymentRecordMapper paymentRecordMapper;
+    @Autowired private RefundRecordMapper refundRecordMapper;
+    @Autowired private com.travel.service.PaymentService paymentService;
 
     // ---- Dashboard ----
     @GetMapping("/dashboard")
@@ -705,5 +709,177 @@ public class AdminController {
         stats.put("suspiciousCount", abnormal.stream().filter(a -> Boolean.TRUE.equals(a.get("suspicious"))).count());
         stats.put("highFollowerUsers", abnormal.size());
         return Result.success(stats);
+    }
+
+    // ---- Payment & Refund management ----
+    @GetMapping("/payment/list")
+    public Result<Page<PaymentRecord>> paymentList(@RequestParam(defaultValue = "1") long page,
+                                                    @RequestParam(defaultValue = "10") long size,
+                                                    @RequestParam(required = false) String keyword,
+                                                    @RequestParam(required = false) String status,
+                                                    @RequestParam(required = false) String payMethod) {
+        QueryWrapper<PaymentRecord> w = new QueryWrapper<>();
+        if (keyword != null && !keyword.isEmpty()) {
+            w.and(qq -> qq.like("payment_no", keyword).or().like("order_no", keyword));
+        }
+        if (status != null && !status.isEmpty()) w.eq("status", status);
+        if (payMethod != null && !payMethod.isEmpty()) w.eq("pay_method", payMethod);
+        w.orderByDesc("create_time");
+        Page<PaymentRecord> p = paymentRecordMapper.selectPage(new Page<>(page, size), w);
+        for (PaymentRecord r : p.getRecords()) {
+            if (r.getUserId() != null) {
+                SysUser u = userMapper.selectById(r.getUserId());
+                if (u != null) r.setUsername(u.getUsername());
+            }
+        }
+        return Result.success(p);
+    }
+
+    @GetMapping("/payment/stats")
+    public Result<Map<String, Object>> paymentStats() {
+        Map<String, Object> stats = new HashMap<>();
+        List<PaymentRecord> successList = paymentRecordMapper.selectList(
+                new QueryWrapper<PaymentRecord>().eq("status", "SUCCESS"));
+        List<PaymentRecord> refundedList = paymentRecordMapper.selectList(
+                new QueryWrapper<PaymentRecord>().eq("status", "REFUNDED"));
+        java.math.BigDecimal totalRevenue = successList.stream()
+                .map(PaymentRecord::getAmount).reduce(java.math.BigDecimal.ZERO, java.math.BigDecimal::add);
+        java.math.BigDecimal totalRefund = refundedList.stream()
+                .map(PaymentRecord::getAmount).reduce(java.math.BigDecimal.ZERO, java.math.BigDecimal::add);
+        long pendingRefunds = refundRecordMapper.selectCount(
+                new QueryWrapper<RefundRecord>().eq("status", "PENDING"));
+        long totalCount = paymentRecordMapper.selectCount(null);
+        long alipayCount = paymentRecordMapper.selectCount(
+                new QueryWrapper<PaymentRecord>().eq("pay_method", "ALIPAY").eq("status", "SUCCESS"));
+        long wechatCount = paymentRecordMapper.selectCount(
+                new QueryWrapper<PaymentRecord>().eq("pay_method", "WECHAT").eq("status", "SUCCESS"));
+        stats.put("totalRevenue", totalRevenue);
+        stats.put("totalRefund", totalRefund);
+        stats.put("pendingRefunds", pendingRefunds);
+        stats.put("totalCount", totalCount);
+        stats.put("alipayCount", alipayCount);
+        stats.put("wechatCount", wechatCount);
+        return Result.success(stats);
+    }
+
+    @GetMapping("/payment/export")
+    public void exportPayments(@RequestParam(required = false) String startDate,
+                               @RequestParam(required = false) String endDate,
+                               @RequestParam(required = false) String status,
+                               @RequestParam(required = false) String payMethod,
+                               HttpServletResponse response) {
+        QueryWrapper<PaymentRecord> w = new QueryWrapper<>();
+        if (startDate != null && !startDate.isEmpty()) {
+            w.ge("create_time", startDate + " 00:00:00");
+        }
+        if (endDate != null && !endDate.isEmpty()) {
+            w.le("create_time", endDate + " 23:59:59");
+        }
+        if (status != null && !status.isEmpty()) w.eq("status", status);
+        if (payMethod != null && !payMethod.isEmpty()) w.eq("pay_method", payMethod);
+        w.orderByDesc("create_time");
+        List<PaymentRecord> records = paymentRecordMapper.selectList(w);
+        for (PaymentRecord r : records) {
+            if (r.getUserId() != null) {
+                SysUser u = userMapper.selectById(r.getUserId());
+                if (u != null) r.setUsername(u.getUsername());
+            }
+        }
+
+        try {
+            response.setContentType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+            response.setHeader("Content-Disposition", "attachment;filename=payment_records.xlsx");
+
+            org.apache.poi.xssf.usermodel.XSSFWorkbook workbook = new org.apache.poi.xssf.usermodel.XSSFWorkbook();
+            org.apache.poi.xssf.usermodel.XSSFSheet sheet = workbook.createSheet("交易流水");
+
+            String[] headers = {"流水号", "订单号", "订单类型", "用户", "金额", "支付方式", "状态", "交易号", "创建时间", "回调时间"};
+            org.apache.poi.xssf.usermodel.XSSFRow headerRow = sheet.createRow(0);
+            org.apache.poi.xssf.usermodel.XSSFCellStyle headerStyle = workbook.createCellStyle();
+            org.apache.poi.xssf.usermodel.XSSFFont font = workbook.createFont();
+            font.setBold(true);
+            headerStyle.setFont(font);
+            for (int i = 0; i < headers.length; i++) {
+                org.apache.poi.xssf.usermodel.XSSFCell cell = headerRow.createCell(i);
+                cell.setCellValue(headers[i]);
+                cell.setCellStyle(headerStyle);
+            }
+
+            java.time.format.DateTimeFormatter dtf = java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
+            for (int i = 0; i < records.size(); i++) {
+                PaymentRecord r = records.get(i);
+                org.apache.poi.xssf.usermodel.XSSFRow row = sheet.createRow(i + 1);
+                row.createCell(0).setCellValue(r.getPaymentNo() != null ? r.getPaymentNo() : "");
+                row.createCell(1).setCellValue(r.getOrderNo() != null ? r.getOrderNo() : "");
+                row.createCell(2).setCellValue("TICKET".equals(r.getOrderType()) ? "门票" : "酒店");
+                row.createCell(3).setCellValue(r.getUsername() != null ? r.getUsername() : "");
+                row.createCell(4).setCellValue(r.getAmount() != null ? r.getAmount().doubleValue() : 0);
+                row.createCell(5).setCellValue("ALIPAY".equals(r.getPayMethod()) ? "支付宝" : "微信支付");
+                row.createCell(6).setCellValue(statusLabel(r.getStatus()));
+                row.createCell(7).setCellValue(r.getTradeNo() != null ? r.getTradeNo() : "");
+                row.createCell(8).setCellValue(r.getCreateTime() != null ? r.getCreateTime().format(dtf) : "");
+                row.createCell(9).setCellValue(r.getCallbackTime() != null ? r.getCallbackTime().format(dtf) : "");
+            }
+
+            for (int i = 0; i < headers.length; i++) {
+                sheet.autoSizeColumn(i);
+            }
+
+            workbook.write(response.getOutputStream());
+            workbook.close();
+        } catch (Exception e) {
+            throw new RuntimeException("导出Excel失败", e);
+        }
+    }
+
+    private String statusLabel(String status) {
+        if (status == null) return "";
+        switch (status) {
+            case "PENDING": return "待支付";
+            case "SUCCESS": return "支付成功";
+            case "FAILED": return "支付失败";
+            case "REFUNDED": return "已退款";
+            default: return status;
+        }
+    }
+
+    @GetMapping("/refund/list")
+    public Result<Page<RefundRecord>> refundList(@RequestParam(defaultValue = "1") long page,
+                                                  @RequestParam(defaultValue = "10") long size,
+                                                  @RequestParam(required = false) String status,
+                                                  @RequestParam(required = false) String keyword) {
+        QueryWrapper<RefundRecord> w = new QueryWrapper<>();
+        if (status != null && !status.isEmpty()) w.eq("status", status);
+        if (keyword != null && !keyword.isEmpty()) {
+            w.and(qq -> qq.like("refund_no", keyword).or().like("order_no", keyword));
+        }
+        w.orderByDesc("create_time");
+        Page<RefundRecord> p = refundRecordMapper.selectPage(new Page<>(page, size), w);
+        for (RefundRecord r : p.getRecords()) {
+            if (r.getUserId() != null) {
+                SysUser u = userMapper.selectById(r.getUserId());
+                if (u != null) r.setUsername(u.getUsername());
+            }
+        }
+        return Result.success(p);
+    }
+
+    @PostMapping("/refund/process/{id}")
+    public Result<Void> processRefund(@PathVariable Long id,
+                                       @RequestParam boolean approved,
+                                       @RequestParam(required = false) String remark) {
+        paymentService.processRefund(id, approved, remark);
+        return Result.success();
+    }
+
+    @PostMapping("/order/verify")
+    public Result<Void> verifyOrder(@RequestBody Map<String, String> body) {
+        String orderNo = body.get("orderNo");
+        String orderType = body.get("orderType");
+        if (orderNo == null || orderType == null) {
+            throw new BusinessException(ErrorCode.VAL_001, "参数缺失");
+        }
+        paymentService.verifyOrder(orderNo, orderType);
+        return Result.success();
     }
 }

@@ -45,6 +45,10 @@
           <template #title>{{ $t('admin.menu.marketing') }}</template>
           <el-menu-item index="/admin/coupon-manage">{{ $t('admin.menu.coupons') }}</el-menu-item>
         </el-sub-menu>
+        <el-sub-menu index="g-finance">
+          <template #title>{{ $t('admin.menu.finance') }}</template>
+          <el-menu-item index="/admin/payment-transactions">{{ $t('admin.menu.paymentTransactions') }}</el-menu-item>
+        </el-sub-menu>
         <el-sub-menu index="g-social">
           <template #title>{{ $t('admin.menu.social') }}</template>
           <el-menu-item index="/admin/social-manage">{{ $t('admin.menu.socialFollow') }}</el-menu-item>

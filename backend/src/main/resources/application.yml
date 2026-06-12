@@ -43,3 +43,23 @@ logging:
   level:
     root: INFO
     com.travel: DEBUG
+
+# Payment gateway configuration
+pay:
+  alipay:
+    app-id: "2021000122600000"
+    private-key: "MIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcwggSjAgEAAoIBAQC..."
+    alipay-public-key: "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA..."
+    gateway-url: "https://openapi-sandbox.dl.alipaydev.com/gateway.do"
+    notify-url: "http://localhost:8081/api/pay/alipay/notify"
+    return-url: "http://localhost:5173/front/payment/result"
+    sign-type: "RSA2"
+    charset: "UTF-8"
+    format: "json"
+  wechat:
+    app-id: "wx8888888888888888"
+    mch-id: "1900000001"
+    api-v3-key: "sandbox_wechat_api_v3_key_32char00"
+    private-key-path: "classpath:wechat/apiclient_key.pem"
+    serial-number: "SANDBOX_CERT_SERIAL_NO"
+    notify-url: "http://localhost:8081/api/pay/wechat/notify"

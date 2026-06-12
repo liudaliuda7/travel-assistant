@@ -35,6 +35,8 @@ public class WebConfig implements WebMvcConfigurer {
                         "/ai/**",
                         "/weather/**",
                         "/route-optimize/**",
+                        "/pay/**",
+                        "/mock-pay/**",
                         "/h2/**",
                         "/ws",
                         "/ws/**",

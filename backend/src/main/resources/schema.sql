@@ -145,7 +145,9 @@ CREATE TABLE ticket_order (
   total_price DECIMAL(10,2),
   contact_name VARCHAR(64),
   contact_phone VARCHAR(32),
-  status VARCHAR(16) DEFAULT 'PAID',
+  status VARCHAR(16) DEFAULT 'PENDING',
+  pay_method VARCHAR(16),
+  pay_time TIMESTAMP,
   create_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   deleted INT NOT NULL DEFAULT 0
 );
@@ -164,7 +166,9 @@ CREATE TABLE hotel_order (
   total_price DECIMAL(10,2),
   contact_name VARCHAR(64),
   contact_phone VARCHAR(32),
-  status VARCHAR(16) DEFAULT 'PAID',
+  status VARCHAR(16) DEFAULT 'PENDING',
+  pay_method VARCHAR(16),
+  pay_time TIMESTAMP,
   create_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   deleted INT NOT NULL DEFAULT 0
 );
@@ -433,4 +437,39 @@ CREATE TABLE i18n_translation (
   message_value TEXT NOT NULL,
   update_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   UNIQUE (locale, message_key)
+);
+
+DROP TABLE IF EXISTS payment_record;
+CREATE TABLE payment_record (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  payment_no VARCHAR(64) NOT NULL UNIQUE,
+  order_no VARCHAR(64) NOT NULL,
+  order_type VARCHAR(16) NOT NULL,
+  user_id BIGINT NOT NULL,
+  amount DECIMAL(10,2) NOT NULL,
+  pay_method VARCHAR(16) NOT NULL,
+  status VARCHAR(16) NOT NULL DEFAULT 'PENDING',
+  trade_no VARCHAR(64),
+  callback_time TIMESTAMP,
+  callback_content VARCHAR(1000),
+  expire_time TIMESTAMP,
+  create_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  update_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+DROP TABLE IF EXISTS refund_record;
+CREATE TABLE refund_record (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  refund_no VARCHAR(64) NOT NULL UNIQUE,
+  payment_no VARCHAR(64) NOT NULL,
+  order_no VARCHAR(64) NOT NULL,
+  order_type VARCHAR(16) NOT NULL,
+  user_id BIGINT NOT NULL,
+  amount DECIMAL(10,2) NOT NULL,
+  reason VARCHAR(255),
+  status VARCHAR(16) NOT NULL DEFAULT 'PENDING',
+  admin_remark VARCHAR(255),
+  refund_trade_no VARCHAR(64),
+  create_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  process_time TIMESTAMP
 );

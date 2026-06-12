@@ -56,6 +56,15 @@ export const user = {
   postNoteComment: (data) => http.post('/user/comment/note', data)
 }
 
+export const payment = {
+  create: (data) => http.post('/user/payment/create', data),
+  status: (paymentNo) => http.get('/user/payment/status/' + paymentNo),
+  refund: (data) => http.post('/user/payment/refund', data),
+  records: (params) => http.get('/user/payment/records', { params }),
+  cashierInfo: (paymentNo) => http.get('/mock-pay/cashier', { params: { paymentNo } }),
+  confirmPay: (data) => http.post('/mock-pay/confirm', data)
+}
+
 export const ai = {
   chat: (message) => http.post('/ai/chat', { message }),
   generatePlan: (data) => http.post('/ai/generate-plan', data)
@@ -216,5 +225,15 @@ export const admin = {
     remove: (id) => http.delete('/admin/i18n/delete/' + id),
     stats: () => http.get('/admin/i18n/stats'),
     export: (locale) => http.get('/admin/i18n/export/' + locale)
+  },
+  payment: {
+    list: (params) => http.get('/admin/payment/list', { params }),
+    stats: () => http.get('/admin/payment/stats'),
+    refundList: (params) => http.get('/admin/refund/list', { params }),
+    processRefund: (id, data) => http.post(`/admin/refund/process/${id}`, null, { params: data }),
+    exportExcel: (params) => http.get('/admin/payment/export', { params, responseType: 'blob' })
+  },
+  order: {
+    verify: (data) => http.post('/admin/order/verify', data)
   }
 }

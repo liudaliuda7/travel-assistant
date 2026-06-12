@@ -165,4 +165,53 @@ public class CouponService {
         pointsRecordMapper.insert(record);
         return new BigDecimal(pointsToUse).divide(new BigDecimal(100), 2, RoundingMode.HALF_UP);
     }
+
+    @Transactional
+    public void restoreCouponByOrderNo(String orderNo) {
+        UserCoupon uc = userCouponMapper.selectOne(
+                new QueryWrapper<UserCoupon>().eq("used_order_no", orderNo).eq("status", "USED"));
+        if (uc != null) {
+            uc.setStatus("UNUSED");
+            uc.setUsedOrderNo(null);
+            uc.setUsedOrderType(null);
+            uc.setUseTime(null);
+            userCouponMapper.updateById(uc);
+            Coupon coupon = couponMapper.selectById(uc.getCouponId());
+            if (coupon != null && coupon.getUsedCount() > 0) {
+                coupon.setUsedCount(coupon.getUsedCount() - 1);
+                couponMapper.updateById(coupon);
+            }
+        }
+    }
+
+    @Transactional
+    public void restorePointsByOrderNo(Long userId, String orderNo) {
+        List<PointsRecord> deducted = pointsRecordMapper.selectList(
+                new QueryWrapper<PointsRecord>().eq("user_id", userId)
+                        .eq("order_no", orderNo).eq("type", "DEDUCT"));
+        for (PointsRecord pr : deducted) {
+            PointsRecord restore = new PointsRecord();
+            restore.setUserId(userId);
+            restore.setPoints(pr.getPoints());
+            restore.setType("EARN");
+            restore.setDescription("订单取消/退款积分退还");
+            restore.setOrderNo(orderNo);
+            restore.setCreateTime(LocalDateTime.now());
+            pointsRecordMapper.insert(restore);
+        }
+        List<PointsRecord> earned = pointsRecordMapper.selectList(
+                new QueryWrapper<PointsRecord>().eq("user_id", userId)
+                        .eq("order_no", orderNo).eq("type", "EARN")
+                        .like("description", "订单返积分"));
+        for (PointsRecord pr : earned) {
+            PointsRecord deduct = new PointsRecord();
+            deduct.setUserId(userId);
+            deduct.setPoints(pr.getPoints());
+            deduct.setType("DEDUCT");
+            deduct.setDescription("订单取消/退款扣回返积分");
+            deduct.setOrderNo(orderNo);
+            deduct.setCreateTime(LocalDateTime.now());
+            pointsRecordMapper.insert(deduct);
+        }
+    }
 }

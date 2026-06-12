@@ -31,4 +31,12 @@ public class ErrorCode {
 
     // Server errors
     public static final String SERVER_ERROR = "SERVER_ERROR"; // Internal server error
+
+    // Payment errors
+    public static final String PAY_001 = "PAY_001"; // Payment not found
+    public static final String PAY_002 = "PAY_002"; // Payment already processed
+    public static final String PAY_003 = "PAY_003"; // Payment expired
+    public static final String PAY_004 = "PAY_004"; // Order not in payable state
+    public static final String PAY_005 = "PAY_005"; // Refund not allowed
+    public static final String PAY_006 = "PAY_006"; // Refund already submitted
 }

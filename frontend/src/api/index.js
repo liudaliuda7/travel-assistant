@@ -17,6 +17,7 @@ http.interceptors.request.use(config => {
 
 http.interceptors.response.use(
   response => {
+    if (response.config.responseType === 'blob') return response
     const data = response.data
     if (data && typeof data === 'object' && 'code' in data) {
       if (data.code === 200) return data
