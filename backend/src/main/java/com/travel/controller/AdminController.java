@@ -551,6 +551,7 @@ public class AdminController {
         ScenicComment c = scenicCommentMapper.selectById(id);
         if (c == null) throw new BusinessException(ErrorCode.RES_001, "评论不存在");
         scenicCommentMapper.deleteById(id);
+        searchIndexService.removeDocument("COMMENT", id);
         return Result.success();
     }
 

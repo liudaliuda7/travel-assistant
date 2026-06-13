@@ -29,6 +29,7 @@ public class SearchIndexService implements CommandLineRunner {
     @Autowired private LocalFoodMapper localFoodMapper;
     @Autowired private TravelNoteMapper travelNoteMapper;
     @Autowired private TravelShareMapper travelShareMapper;
+    @Autowired private ScenicCommentMapper scenicCommentMapper;
     @Autowired private ChineseSegmenter segmenter;
 
     private final ConcurrentHashMap<String, Set<String>> invertedIndex = new ConcurrentHashMap<>();
@@ -64,6 +65,10 @@ public class SearchIndexService implements CommandLineRunner {
         List<TravelShare> shares = travelShareMapper.selectList(
                 new QueryWrapper<TravelShare>().eq("status", 1).eq("audit_status", 1));
         for (TravelShare s : shares) indexShare(s);
+
+        List<ScenicComment> comments = scenicCommentMapper.selectList(
+                new QueryWrapper<ScenicComment>().eq("deleted", 0));
+        for (ScenicComment c : comments) indexComment(c);
 
         log.info("Search index built: {} documents, {} tokens", docStore.size(), invertedIndex.size());
     }
@@ -163,6 +168,27 @@ public class SearchIndexService implements CommandLineRunner {
         doc.setExtra(extra);
         indexDoc(docKey, doc, buildSearchText(s.getTitle(), s.getCity(), null, s.getContent()));
         addSuggestItem(s.getTitle(), "SHARE", s.getId());
+    }
+
+    public void indexComment(ScenicComment c) {
+        if (c == null || c.getId() == null) return;
+        String docKey = "COMMENT_" + c.getId();
+        IndexDocument doc = new IndexDocument();
+        doc.setType("COMMENT");
+        doc.setId(c.getId());
+        ScenicSpot spot = scenicSpotMapper.selectById(c.getScenicId());
+        String scenicName = spot != null ? spot.getName() : "";
+        doc.setName(scenicName + " - " + truncate(c.getContent(), 30));
+        doc.setCity(spot != null ? spot.getCity() : null);
+        doc.setCover(spot != null ? spot.getCover() : null);
+        doc.setPrice(null);
+        doc.setRating(c.getRating() != null ? BigDecimal.valueOf(c.getRating()) : null);
+        doc.setDescription(c.getContent());
+        Map<String, String> extra = new HashMap<>();
+        extra.put("scenicId", c.getScenicId() != null ? c.getScenicId().toString() : null);
+        extra.put("scenicName", scenicName);
+        doc.setExtra(extra);
+        indexDoc(docKey, doc, buildSearchText(scenicName, null, null, c.getContent()));
     }
 
     private void indexDoc(String docKey, IndexDocument doc, String searchText) {
@@ -307,11 +333,13 @@ public class SearchIndexService implements CommandLineRunner {
         long foodCount = docStore.values().stream().filter(d -> "FOOD".equals(d.getType())).count();
         long noteCount = docStore.values().stream().filter(d -> "NOTE".equals(d.getType())).count();
         long shareCount = docStore.values().stream().filter(d -> "SHARE".equals(d.getType())).count();
+        long commentCount = docStore.values().stream().filter(d -> "COMMENT".equals(d.getType())).count();
         stats.put("scenicCount", scenicCount);
         stats.put("hotelCount", hotelCount);
         stats.put("foodCount", foodCount);
         stats.put("noteCount", noteCount);
         stats.put("shareCount", shareCount);
+        stats.put("commentCount", commentCount);
         return stats;
     }
 

@@ -447,6 +447,7 @@ public class UserController {
         c.setRating(body.getRating());
         c.setContent(body.getContent().trim());
         scenicCommentMapper.insert(c);
+        searchIndexService.indexComment(c);
         // Notify other commenters on the same scenic spot
         List<ScenicComment> others = scenicCommentMapper.selectList(
                 new QueryWrapper<ScenicComment>().eq("scenic_id", body.getScenicId())
@@ -459,6 +460,34 @@ public class UserController {
         c.setUsername(me.getUsername());
         c.setAvatar(me.getAvatar());
         return Result.success(c);
+    }
+
+    @PutMapping("/comment/scenic/{id}")
+    public Result<ScenicComment> updateComment(@PathVariable Long id, @RequestBody ScenicComment body) {
+        SysUser me = CurrentUserHolder.require();
+        ScenicComment c = scenicCommentMapper.selectById(id);
+        if (c == null) throw new BusinessException(ErrorCode.RES_001, "评论不存在");
+        if (!c.getUserId().equals(me.getId())) throw new BusinessException(ErrorCode.AUTH_003, "只能修改自己的评论");
+        if (body.getContent() != null && !body.getContent().trim().isEmpty()) {
+            c.setContent(body.getContent().trim());
+        }
+        if (body.getRating() != null && body.getRating() >= 1 && body.getRating() <= 5) {
+            c.setRating(body.getRating());
+        }
+        scenicCommentMapper.updateById(c);
+        searchIndexService.indexComment(c);
+        return Result.success(c);
+    }
+
+    @DeleteMapping("/comment/scenic/{id}")
+    public Result<Void> deleteComment(@PathVariable Long id) {
+        SysUser me = CurrentUserHolder.require();
+        ScenicComment c = scenicCommentMapper.selectById(id);
+        if (c == null) throw new BusinessException(ErrorCode.RES_001, "评论不存在");
+        if (!c.getUserId().equals(me.getId())) throw new BusinessException(ErrorCode.AUTH_003, "只能删除自己的评论");
+        scenicCommentMapper.deleteById(id);
+        searchIndexService.removeDocument("COMMENT", id);
+        return Result.success();
     }
 
     // ---------- Note comment ----------

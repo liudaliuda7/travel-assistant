@@ -56,6 +56,8 @@ export const user = {
   deleteNote: (id) => http.delete('/user/note/' + id),
   likeNote: (id) => http.post('/user/note/like/' + id),
   postComment: (data) => http.post('/user/comment/scenic', data),
+  updateComment: (id, data) => http.put('/user/comment/scenic/' + id, data),
+  deleteComment: (id) => http.delete('/user/comment/scenic/' + id),
   postNoteComment: (data) => http.post('/user/comment/note', data)
 }
 

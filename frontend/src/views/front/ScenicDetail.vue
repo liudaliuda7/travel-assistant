@@ -113,8 +113,21 @@
           <span style="font-weight:500">{{ c.nickname || c.username }}</span>
           <el-rate v-model="c.rating" disabled :size="'small'" style="margin-left:12px" />
           <span style="margin-left:auto;font-size:12px;color:#999">{{ c.createTime?.replace('T', ' ').substring(0, 16) }}</span>
+          <template v-if="store.isLogin && store.user.id === c.userId">
+            <el-button link type="primary" size="small" style="margin-left:8px" @click="startEditComment(c)">{{ $t('common.edit') }}</el-button>
+            <el-button link type="danger" size="small" @click="handleDeleteComment(c.id)">{{ $t('common.delete') }}</el-button>
+          </template>
         </div>
-        <div style="padding-left:40px;color:#333">{{ c.content }}</div>
+        <div v-if="editingCommentId !== c.id" style="padding-left:40px;color:#333">{{ c.content }}</div>
+        <div v-else style="padding-left:40px">
+          <el-input v-model="editCommentForm.content" type="textarea" :rows="2" maxlength="500" show-word-limit />
+          <div style="margin-top:6px;display:flex;align-items:center;gap:8px">
+            <span>{{ $t('scenic.comments.myRating') }}</span>
+            <el-rate v-model="editCommentForm.rating" :colors="['#99A9BF','#F7BA2A','#FF9900']" />
+            <el-button type="primary" size="small" @click="submitEditComment(c.id)" :loading="editSubmitting">{{ $t('common.save') }}</el-button>
+            <el-button size="small" @click="editingCommentId = null">{{ $t('common.cancel') }}</el-button>
+          </div>
+        </div>
       </div>
       <div style="text-align:center;margin-top:16px" v-if="commentTotal > commentQuery.size">
         <el-pagination layout="prev, pager, next" :total="commentTotal" :page-size="commentQuery.size" :current-page="commentQuery.page" @current-change="loadComments" />
@@ -153,6 +166,9 @@ const commentTotal = ref(0)
 const commentQuery = reactive({ page: 1, size: 10 })
 const commentForm = reactive({ rating: 5, content: '' })
 const submitting = ref(false)
+const editingCommentId = ref(null)
+const editCommentForm = reactive({ rating: 5, content: '' })
+const editSubmitting = ref(false)
 const avgRating = ref(0)
 const weatherData = ref(null)
 
@@ -256,6 +272,32 @@ async function submitComment() {
     loadComments(1)
     refreshRating()
   } finally { submitting.value = false }
+}
+
+function startEditComment(c) {
+  editingCommentId.value = c.id
+  editCommentForm.rating = c.rating
+  editCommentForm.content = c.content
+}
+
+async function submitEditComment(id) {
+  if (!editCommentForm.content.trim()) return ElMessage.warning(t('scenic.comments.contentRequired'))
+  editSubmitting.value = true
+  try {
+    await user.updateComment(id, { rating: editCommentForm.rating, content: editCommentForm.content })
+    ElMessage.success(t('common.saveSuccess'))
+    editingCommentId.value = null
+    loadComments(commentQuery.page)
+    refreshRating()
+  } finally { editSubmitting.value = false }
+}
+
+async function handleDeleteComment(id) {
+  await ElMessageBox.confirm(t('scenic.comments.deleteConfirm'), t('common.notice'), { type: 'warning' })
+  await user.deleteComment(id)
+  ElMessage.success(t('common.deleteSuccess'))
+  loadComments(commentQuery.page)
+  refreshRating()
 }
 
 async function refreshRating() {

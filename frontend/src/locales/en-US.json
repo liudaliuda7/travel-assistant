@@ -216,6 +216,7 @@
   "scenic.comments.contentRequired": "Please enter review content",
   "scenic.comments.ratingRequired": "Please select a rating",
   "scenic.comments.submitSuccess": "Review submitted",
+  "scenic.comments.deleteConfirm": "Are you sure to delete this review? This cannot be undone.",
 
   "hotel.title": "Hotels",
   "hotel.starLevel": "Star Level",
@@ -960,6 +961,7 @@
   "search.filter.hotel": "Hotels",
   "search.filter.food": "Local Food",
   "search.filter.note": "Travel Notes",
+  "search.filter.comment": "Reviews",
   "search.filter.city": "City",
   "search.filter.priceRange": "Price Range",
   "search.filter.minPrice": "Min Price",

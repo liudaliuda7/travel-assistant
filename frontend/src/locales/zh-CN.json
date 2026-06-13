@@ -216,6 +216,7 @@
   "scenic.comments.contentRequired": "请输入评论内容",
   "scenic.comments.ratingRequired": "请选择评分",
   "scenic.comments.submitSuccess": "评论提交成功",
+  "scenic.comments.deleteConfirm": "确认删除该评论？删除后不可恢复。",
 
   "hotel.title": "酒店信息",
   "hotel.starLevel": "星级",
@@ -960,6 +961,7 @@
   "search.filter.hotel": "酒店",
   "search.filter.food": "美食",
   "search.filter.note": "游记",
+  "search.filter.comment": "评论",
   "search.filter.city": "城市",
   "search.filter.priceRange": "价格范围",
   "search.filter.minPrice": "最低价",

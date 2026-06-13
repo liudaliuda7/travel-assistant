@@ -17,6 +17,7 @@
             <el-checkbox label="HOTEL">{{ $t('search.filter.hotel') }}</el-checkbox>
             <el-checkbox label="FOOD">{{ $t('search.filter.food') }}</el-checkbox>
             <el-checkbox label="NOTE">{{ $t('search.filter.note') }}</el-checkbox>
+            <el-checkbox label="COMMENT">{{ $t('search.filter.comment') }}</el-checkbox>
           </el-checkbox-group>
 
           <div class="filter-title" style="margin-top:16px">{{ $t('search.filter.city') }}</div>
