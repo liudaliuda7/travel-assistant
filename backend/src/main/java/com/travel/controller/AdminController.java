@@ -50,6 +50,7 @@ public class AdminController {
     @Autowired private PaymentRecordMapper paymentRecordMapper;
     @Autowired private RefundRecordMapper refundRecordMapper;
     @Autowired private com.travel.service.PaymentService paymentService;
+    @Autowired private com.travel.service.SearchIndexService searchIndexService;
 
     // ---- Dashboard ----
     @GetMapping("/dashboard")
@@ -162,12 +163,14 @@ public class AdminController {
         if (body.getStatus() == null) body.setStatus(1);
         if (body.getId() == null) scenicSpotMapper.insert(body);
         else scenicSpotMapper.updateById(body);
+        searchIndexService.indexScenic(body);
         return Result.success(body);
     }
 
     @DeleteMapping("/scenic/{id}")
     public Result<Void> scenicDelete(@PathVariable Long id) {
         scenicSpotMapper.deleteById(id);
+        searchIndexService.removeDocument("SCENIC", id);
         return Result.success();
     }
 
@@ -187,12 +190,14 @@ public class AdminController {
         if (body.getStatus() == null) body.setStatus(1);
         if (body.getId() == null) hotelMapper.insert(body);
         else hotelMapper.updateById(body);
+        searchIndexService.indexHotel(body);
         return Result.success(body);
     }
 
     @DeleteMapping("/hotel/{id}")
     public Result<Void> hotelDelete(@PathVariable Long id) {
         hotelMapper.deleteById(id);
+        searchIndexService.removeDocument("HOTEL", id);
         return Result.success();
     }
 
@@ -265,12 +270,14 @@ public class AdminController {
         if (body.getStatus() == null) body.setStatus(1);
         if (body.getId() == null) localFoodMapper.insert(body);
         else localFoodMapper.updateById(body);
+        searchIndexService.indexFood(body);
         return Result.success(body);
     }
 
     @DeleteMapping("/food/{id}")
     public Result<Void> foodDelete(@PathVariable Long id) {
         localFoodMapper.deleteById(id);
+        searchIndexService.removeDocument("FOOD", id);
         return Result.success();
     }
 
@@ -495,6 +502,11 @@ public class AdminController {
         if (n == null) throw new BusinessException(ErrorCode.RES_001, "游记不存在");
         n.setAuditStatus(auditStatus);
         travelNoteMapper.updateById(n);
+        if (auditStatus == 1) {
+            searchIndexService.indexNote(n);
+        } else {
+            searchIndexService.removeDocument("NOTE", id);
+        }
         return Result.success();
     }
 
@@ -503,6 +515,7 @@ public class AdminController {
         TravelNote n = travelNoteMapper.selectById(id);
         if (n == null) throw new BusinessException(ErrorCode.RES_001, "游记不存在");
         travelNoteMapper.deleteById(id);
+        searchIndexService.removeDocument("NOTE", id);
         return Result.success();
     }
 

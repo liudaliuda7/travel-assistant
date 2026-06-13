@@ -3,11 +3,9 @@
     <div class="banner">
       <div class="banner-title">{{ $t('home.banner.title') }} 🌏</div>
       <div class="banner-sub">{{ $t('home.banner.subtitle') }}</div>
-      <el-input v-model="kw" :placeholder="$t('home.search.placeholder')" style="width: 480px; margin-top:24px" size="large" @keyup.enter="search">
-        <template #append>
-          <el-button @click="search">{{ $t('common.search') }}</el-button>
-        </template>
-      </el-input>
+      <div style="margin-top:24px">
+        <SearchBox />
+      </div>
     </div>
     <div class="page-container">
 
@@ -131,12 +129,12 @@ import { ElMessage } from 'element-plus'
 import { useI18n } from 'vue-i18n'
 import { pub, recommend } from '../../api/modules'
 import { useUserStore } from '../../store/user'
+import SearchBox from '../../components/SearchBox.vue'
 
 const { t } = useI18n()
 const router = useRouter()
 const store = useUserStore()
 const data = ref({ hotScenics: [], hotHotels: [], hotRoutes: [], recentShares: [], hotNotes: [], recentNews: [] })
-const kw = ref('')
 const planForm = reactive({ city: '', days: 3, budget: 3000 })
 const recList = ref([])
 const recLoading = ref(false)
@@ -206,11 +204,6 @@ function typeLabel(type) {
     case 'FOOD': return t('common.type.food')
     default: return t('common.type.recommend')
   }
-}
-
-function search() {
-  if (!kw.value) return
-  router.push({ path: '/front/scenic', query: { keyword: kw.value } })
 }
 
 function goPlan() {

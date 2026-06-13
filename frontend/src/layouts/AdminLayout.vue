@@ -61,6 +61,10 @@
           <template #title>{{ $t('admin.menu.i18n') }}</template>
           <el-menu-item index="/admin/language">{{ $t('admin.menu.langManage') }}</el-menu-item>
         </el-sub-menu>
+        <el-sub-menu index="g-search">
+          <template #title>{{ $t('admin.menu.search') }}</template>
+          <el-menu-item index="/admin/search-analytics">{{ $t('admin.menu.searchAnalytics') }}</el-menu-item>
+        </el-sub-menu>
       </el-menu>
     </el-aside>
     <el-container>

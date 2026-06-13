@@ -28,7 +28,10 @@ export const pub = {
   shareDetail: (id) => http.get('/public/share/' + id),
   noteList: (params) => http.get('/public/note/list', { params }),
   noteDetail: (id) => http.get('/public/note/' + id),
-  noteComments: (id, params) => http.get('/public/note/' + id + '/comments', { params })
+  noteComments: (id, params) => http.get('/public/note/' + id + '/comments', { params }),
+  search: (params) => http.get('/public/search', { params }),
+  searchSuggest: (params) => http.get('/public/search/suggest', { params }),
+  searchHot: (params) => http.get('/public/search/hot', { params })
 }
 
 export const user = {
@@ -225,6 +228,12 @@ export const admin = {
     remove: (id) => http.delete('/admin/i18n/delete/' + id),
     stats: () => http.get('/admin/i18n/stats'),
     export: (locale) => http.get('/admin/i18n/export/' + locale)
+  },
+  search: {
+    logs: (params) => http.get('/admin/search/logs', { params }),
+    hotRanking: (params) => http.get('/admin/search/hot-ranking', { params }),
+    stats: () => http.get('/admin/search/stats'),
+    reindex: () => http.post('/admin/search/reindex')
   },
   payment: {
     list: (params) => http.get('/admin/payment/list', { params }),

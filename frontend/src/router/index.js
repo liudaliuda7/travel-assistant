@@ -15,6 +15,7 @@ const frontChildren = [
   { path: 'note', component: () => import('../views/front/Note.vue') },
   { path: 'note/:id', component: () => import('../views/front/NoteDetail.vue') },
   { path: 'food', component: () => import('../views/front/Food.vue') },
+  { path: 'search', component: () => import('../views/front/SearchResult.vue') },
   { path: 'news', component: () => import('../views/front/News.vue') },
   { path: 'news/:id', component: () => import('../views/front/NewsDetail.vue') },
   { path: 'ai', component: () => import('../views/front/AiChat.vue') },
@@ -70,6 +71,7 @@ const adminChildren = [
   { path: 'weather-config', component: () => import('../views/admin/WeatherConfig.vue') },
   { path: 'social-manage', component: () => import('../views/admin/SocialManage.vue') },
   { path: 'language', component: () => import('../views/admin/LanguageManage.vue') },
+  { path: 'search-analytics', component: () => import('../views/admin/SearchAnalytics.vue') },
   { path: 'payment-transactions', component: () => import('../views/admin/PaymentTransactions.vue') },
   { path: 'profile', component: () => import('../views/admin/AdminProfile.vue') }
 ]

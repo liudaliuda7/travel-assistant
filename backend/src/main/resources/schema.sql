@@ -473,3 +473,14 @@ CREATE TABLE refund_record (
   create_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   process_time TIMESTAMP
 );
+
+DROP TABLE IF EXISTS search_log;
+CREATE TABLE search_log (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  user_id BIGINT,
+  keyword VARCHAR(128) NOT NULL,
+  result_types VARCHAR(128),
+  result_count INT DEFAULT 0,
+  ip VARCHAR(64),
+  create_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);

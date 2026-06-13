@@ -44,6 +44,7 @@ public class UserController {
     @Autowired private NotificationService notificationService;
     @Autowired private CouponService couponService;
     @Autowired private PaymentService paymentService;
+    @Autowired private com.travel.service.SearchIndexService searchIndexService;
 
     // ---------- Ticket order ----------
     @PostMapping("/ticket/book")
@@ -289,6 +290,7 @@ public class UserController {
         s.setStatus(1);
         s.setAuditStatus(1);
         travelShareMapper.insert(s);
+        searchIndexService.indexShare(s);
         return Result.success(s);
     }
 
@@ -305,6 +307,7 @@ public class UserController {
         TravelShare s = travelShareMapper.selectById(id);
         if (s == null || !s.getUserId().equals(me.getId())) throw new BusinessException(ErrorCode.AUTH_002, "无权操作");
         travelShareMapper.deleteById(id);
+        searchIndexService.removeDocument("SHARE", id);
         return Result.success();
     }
 
@@ -384,6 +387,7 @@ public class UserController {
         n.setStatus(1);
         n.setAuditStatus(0);
         travelNoteMapper.insert(n);
+        searchIndexService.indexNote(n);
         return Result.success(n);
     }
 
@@ -400,6 +404,7 @@ public class UserController {
         TravelNote n = travelNoteMapper.selectById(id);
         if (n == null || !n.getUserId().equals(me.getId())) throw new BusinessException(ErrorCode.AUTH_002, "无权操作");
         travelNoteMapper.deleteById(id);
+        searchIndexService.removeDocument("NOTE", id);
         return Result.success();
     }
 
