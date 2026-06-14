@@ -16,6 +16,7 @@
             <el-menu-item index="/front/me/follows">{{ $t('me.follows') }}</el-menu-item>
             <el-menu-item index="/front/me/coupons">{{ $t('me.coupons') }}</el-menu-item>
             <el-menu-item index="/front/me/notifications">{{ $t('me.notifications') }}</el-menu-item>
+            <el-menu-item index="/front/me/qa">{{ $t('qa.myQuestions') }}</el-menu-item>
           </el-menu>
         </el-card>
       </el-col>

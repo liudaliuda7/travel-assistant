@@ -30,6 +30,7 @@ public class SearchIndexService implements CommandLineRunner {
     @Autowired private TravelNoteMapper travelNoteMapper;
     @Autowired private TravelShareMapper travelShareMapper;
     @Autowired private ScenicCommentMapper scenicCommentMapper;
+    @Autowired private QaQuestionMapper qaQuestionMapper;
     @Autowired private ChineseSegmenter segmenter;
 
     private final ConcurrentHashMap<String, Set<String>> invertedIndex = new ConcurrentHashMap<>();
@@ -69,6 +70,10 @@ public class SearchIndexService implements CommandLineRunner {
         List<ScenicComment> comments = scenicCommentMapper.selectList(
                 new QueryWrapper<ScenicComment>().eq("deleted", 0));
         for (ScenicComment c : comments) indexComment(c);
+
+        List<QaQuestion> questions = qaQuestionMapper.selectList(
+                new QueryWrapper<QaQuestion>().eq("status", 1));
+        for (QaQuestion q : questions) indexQuestion(q);
 
         log.info("Search index built: {} documents, {} tokens", docStore.size(), invertedIndex.size());
     }
@@ -189,6 +194,27 @@ public class SearchIndexService implements CommandLineRunner {
         extra.put("scenicName", scenicName);
         doc.setExtra(extra);
         indexDoc(docKey, doc, buildSearchText(scenicName, null, null, c.getContent()));
+    }
+
+    public void indexQuestion(QaQuestion q) {
+        if (q == null || q.getId() == null) return;
+        String docKey = "QA_" + q.getId();
+        IndexDocument doc = new IndexDocument();
+        doc.setType("QA");
+        doc.setId(q.getId());
+        doc.setName(q.getTitle());
+        doc.setCity(q.getCity());
+        doc.setCover(null);
+        doc.setPrice(null);
+        doc.setRating(null);
+        doc.setDescription(truncate(q.getContent(), 200));
+        Map<String, String> extra = new HashMap<>();
+        extra.put("answerCount", q.getAnswerCount() != null ? q.getAnswerCount().toString() : "0");
+        extra.put("viewCount", q.getViewCount() != null ? q.getViewCount().toString() : "0");
+        extra.put("tags", q.getTags());
+        doc.setExtra(extra);
+        indexDoc(docKey, doc, buildSearchText(q.getTitle(), q.getCity(), q.getTags(), q.getContent()));
+        addSuggestItem(q.getTitle(), "QA", q.getId());
     }
 
     private void indexDoc(String docKey, IndexDocument doc, String searchText) {

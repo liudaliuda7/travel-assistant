@@ -20,6 +20,8 @@ const frontChildren = [
   { path: 'news/:id', component: () => import('../views/front/NewsDetail.vue') },
   { path: 'ai', component: () => import('../views/front/AiChat.vue') },
   { path: 'ai-plan', component: () => import('../views/front/AiPlan.vue') },
+  { path: 'qa', component: () => import('../views/front/Qa.vue') },
+  { path: 'qa/:id', component: () => import('../views/front/QaDetail.vue') },
   { path: 'route-map', component: () => import('../views/front/RouteMap.vue') },
   { path: 'coupon-center', component: () => import('../views/front/CouponCenter.vue'), meta: { requireAuth: true } },
   { path: 'feed', component: () => import('../views/front/FriendFeed.vue'), meta: { requireAuth: true } },
@@ -41,7 +43,8 @@ const frontChildren = [
       { path: 'favorites', component: () => import('../views/front/me/MyFavorites.vue') },
       { path: 'follows', component: () => import('../views/front/me/MyFollows.vue') },
       { path: 'coupons', component: () => import('../views/front/me/MyCoupons.vue') },
-      { path: 'notifications', component: () => import('../views/front/me/MyNotifications.vue') }
+      { path: 'notifications', component: () => import('../views/front/me/MyNotifications.vue') },
+      { path: 'qa', component: () => import('../views/front/me/MyQa.vue') }
     ]
   }
 ]
@@ -73,6 +76,7 @@ const adminChildren = [
   { path: 'language', component: () => import('../views/admin/LanguageManage.vue') },
   { path: 'search-analytics', component: () => import('../views/admin/SearchAnalytics.vue') },
   { path: 'payment-transactions', component: () => import('../views/admin/PaymentTransactions.vue') },
+  { path: 'qa-manage', component: () => import('../views/admin/QaManage.vue') },
   { path: 'profile', component: () => import('../views/admin/AdminProfile.vue') }
 ]
 

@@ -12,6 +12,7 @@
           <router-link to="/front/note" :class="{active: $route.path.includes('/front/note')}">{{ $t('nav.note') }}</router-link>
           <router-link to="/front/food" :class="{active: $route.path.includes('/front/food')}">{{ $t('nav.food') }}</router-link>
           <router-link to="/front/news" :class="{active: $route.path.includes('/front/news')}">{{ $t('nav.news') }}</router-link>
+          <router-link to="/front/qa" :class="{active: $route.path.includes('/front/qa')}">{{ $t('nav.qa') }}</router-link>
           <router-link to="/front/ai" :class="{active: $route.path.endsWith('/front/ai')}">{{ $t('nav.ai') }}</router-link>
           <router-link to="/front/route-map" :class="{active: $route.path.endsWith('/front/route-map')}">{{ $t('nav.routeMap') }}</router-link>
           <router-link to="/front/coupon-center" :class="{active: $route.path.endsWith('/front/coupon-center')}">{{ $t('nav.couponCenter') }}</router-link>
@@ -24,15 +25,15 @@
             <el-badge :value="notifStore.unreadCount" :hidden="notifStore.unreadCount === 0" :max="99" class="notif-badge">
               <el-icon :size="20" style="cursor:pointer" @click="$router.push('/front/me/notifications')"><Bell /></el-icon>
             </el-badge>
-            <el-dropdown>
+            <el-dropdown @command="handleDropdown">
               <span style="cursor:pointer">
                 {{ store.user.nickname || store.user.username }} <el-icon><arrow-down /></el-icon>
               </span>
               <template #dropdown>
                 <el-dropdown-menu>
-                  <el-dropdown-item @click="$router.push('/front/me')">{{ $t('nav.personalCenter') }}</el-dropdown-item>
-                  <el-dropdown-item v-if="store.isAdmin" @click="$router.push('/admin')">{{ $t('nav.adminPanel') }}</el-dropdown-item>
-                  <el-dropdown-item divided @click="logout">{{ $t('nav.logout') }}</el-dropdown-item>
+                  <el-dropdown-item command="me">{{ $t('nav.personalCenter') }}</el-dropdown-item>
+                  <el-dropdown-item v-if="store.isAdmin" command="admin">{{ $t('nav.adminPanel') }}</el-dropdown-item>
+                  <el-dropdown-item divided command="logout">{{ $t('nav.logout') }}</el-dropdown-item>
                 </el-dropdown-menu>
               </template>
             </el-dropdown>
@@ -88,6 +89,12 @@ async function logout() {
   notifStore.disconnectWebSocket()
   await store.logout()
   router.push('/front/home')
+}
+
+function handleDropdown(command) {
+  if (command === 'me') router.push('/front/me')
+  else if (command === 'admin') window.location.href = '/admin/dashboard'
+  else if (command === 'logout') logout()
 }
 </script>
 

@@ -484,3 +484,45 @@ CREATE TABLE search_log (
   ip VARCHAR(64),
   create_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
+
+DROP TABLE IF EXISTS qa_question;
+CREATE TABLE qa_question (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  user_id BIGINT NOT NULL,
+  title VARCHAR(255) NOT NULL,
+  content CLOB,
+  city VARCHAR(64),
+  tags VARCHAR(255),
+  view_count INT DEFAULT 0,
+  answer_count INT DEFAULT 0,
+  accepted_answer_id BIGINT,
+  status INT DEFAULT 1,
+  ai_answer_enabled INT DEFAULT 1,
+  create_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  update_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  deleted INT NOT NULL DEFAULT 0
+);
+
+DROP TABLE IF EXISTS qa_answer;
+CREATE TABLE qa_answer (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  question_id BIGINT NOT NULL,
+  user_id BIGINT,
+  content CLOB NOT NULL,
+  is_ai INT DEFAULT 0,
+  like_count INT DEFAULT 0,
+  is_accepted INT DEFAULT 0,
+  create_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  deleted INT NOT NULL DEFAULT 0
+);
+
+DROP TABLE IF EXISTS qa_accept_record;
+CREATE TABLE qa_accept_record (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  question_id BIGINT NOT NULL,
+  answer_id BIGINT NOT NULL,
+  user_id BIGINT NOT NULL,
+  answerer_id BIGINT NOT NULL,
+  points_awarded INT DEFAULT 10,
+  create_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);

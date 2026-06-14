@@ -75,6 +75,19 @@ export const ai = {
   generatePlan: (data) => http.post('/ai/generate-plan', data)
 }
 
+export const qa = {
+  list: (params) => http.get('/public/qa/list', { params }),
+  hot: (params) => http.get('/public/qa/hot', { params }),
+  detail: (id) => http.get('/public/qa/' + id),
+  postQuestion: (data) => http.post('/user/qa/question', data),
+  postAnswer: (data) => http.post('/user/qa/answer', data),
+  accept: (answerId, data) => http.post('/user/qa/accept/' + answerId, data),
+  myQuestions: (params) => http.get('/user/qa/my-questions', { params }),
+  myAnswers: (params) => http.get('/user/qa/my-answers', { params }),
+  deleteQuestion: (id) => http.delete('/user/qa/question/' + id),
+  deleteAnswer: (id) => http.delete('/user/qa/answer/' + id)
+}
+
 export const recommend = {
   list: (params) => http.get('/user/recommend/list', { params }),
   dislike: (data) => http.post('/user/recommend/dislike', data),
@@ -246,5 +259,14 @@ export const admin = {
   },
   order: {
     verify: (data) => http.post('/admin/order/verify', data)
+  },
+  qa: {
+    list: (params) => http.get('/admin/qa/list', { params }),
+    audit: (id, status) => http.post(`/admin/qa/audit/${id}?status=${status}`),
+    remove: (id) => http.delete('/admin/qa/' + id),
+    removeAnswer: (id) => http.delete('/admin/qa/answer/' + id),
+    hot: (params) => http.get('/admin/qa/hot', { params }),
+    getAiSwitch: () => http.get('/admin/qa/ai-switch'),
+    setAiSwitch: (enabled) => http.post('/admin/qa/ai-switch', { enabled })
   }
 }
