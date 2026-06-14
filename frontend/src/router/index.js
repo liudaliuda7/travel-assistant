@@ -77,6 +77,7 @@ const adminChildren = [
   { path: 'search-analytics', component: () => import('../views/admin/SearchAnalytics.vue') },
   { path: 'payment-transactions', component: () => import('../views/admin/PaymentTransactions.vue') },
   { path: 'qa-manage', component: () => import('../views/admin/QaManage.vue') },
+  { path: 'reminder-manage', component: () => import('../views/admin/ReminderManage.vue') },
   { path: 'profile', component: () => import('../views/admin/AdminProfile.vue') }
 ]
 

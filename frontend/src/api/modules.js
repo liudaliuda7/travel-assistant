@@ -58,7 +58,10 @@ export const user = {
   postComment: (data) => http.post('/user/comment/scenic', data),
   updateComment: (id, data) => http.put('/user/comment/scenic/' + id, data),
   deleteComment: (id) => http.delete('/user/comment/scenic/' + id),
-  postNoteComment: (data) => http.post('/user/comment/note', data)
+  postNoteComment: (data) => http.post('/user/comment/note', data),
+  exportCalendar: (planId) => http.get('/user/plan/' + planId + '/calendar', { responseType: 'blob' }),
+  setReminder: (planId, data) => http.post('/user/plan/' + planId + '/reminder', data),
+  getReminderStatus: (planId) => http.get('/user/plan/' + planId + '/reminder/status')
 }
 
 export const payment = {
@@ -268,5 +271,11 @@ export const admin = {
     hot: (params) => http.get('/admin/qa/hot', { params }),
     getAiSwitch: () => http.get('/admin/qa/ai-switch'),
     setAiSwitch: (enabled) => http.post('/admin/qa/ai-switch', { enabled })
+  },
+  reminderTemplate: {
+    list: () => http.get('/admin/reminder-template/list'),
+    save: (data) => http.post('/admin/reminder-template/save', data),
+    remove: (id) => http.delete('/admin/reminder-template/' + id),
+    stats: () => http.get('/admin/reminder/stats')
   }
 }

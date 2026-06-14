@@ -306,3 +306,7 @@ INSERT INTO qa_answer (question_id, user_id, content, is_ai, like_count, is_acce
 (1, NULL, '根据杭州热门景点为您推荐：西湖风景区（免费，评分4.9）、灵隐寺（门票75元）、千岛湖（门票150元）。3天预算5000元完全够用，建议住杭州西湖附近酒店。', 1, 2, 0, '2026-06-10 09:01:00'),
 (2, 2, '三亚亲子推荐：亚龙湾沙滩玩水、南山海上观音、亚特兰蒂斯水世界（孩子超喜欢）。酒店推荐亚龙湾的亲子房型。', 0, 3, 0, '2026-06-11 15:00:00'),
 (3, 3, '故宫需要提前在官网预约，旺季至少提前3天。一天时间走马观花可以，建议重点看中轴线+钟表馆+珍宝馆。', 0, 8, 0, '2026-06-09 10:00:00');
+
+INSERT INTO reminder_template (name, type, title_template, content_template, advance_minutes, enabled) VALUES
+('出发前24小时提醒', 'DEPARTURE_24H', '明日出发提醒：{title}', '您的行程「{title}」将于明天开始，目的地：{city}。请做好出行准备，检查证件和行李。祝旅途愉快！', 1440, 1),
+('每日行程提醒', 'DAILY_ITINERARY', '今日行程：{title} - 第{day}天', '今天是「{title}」的第{day}天，目的地：{city}。{detail}', 480, 1);

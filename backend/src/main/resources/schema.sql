@@ -526,3 +526,29 @@ CREATE TABLE qa_accept_record (
   points_awarded INT DEFAULT 10,
   create_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
+
+DROP TABLE IF EXISTS trip_reminder;
+CREATE TABLE trip_reminder (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  user_id BIGINT NOT NULL,
+  plan_id BIGINT NOT NULL,
+  reminder_type VARCHAR(32) NOT NULL,
+  remind_time TIMESTAMP NOT NULL,
+  status VARCHAR(16) DEFAULT 'PENDING',
+  sent_time TIMESTAMP,
+  create_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  deleted INT NOT NULL DEFAULT 0
+);
+
+DROP TABLE IF EXISTS reminder_template;
+CREATE TABLE reminder_template (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(64) NOT NULL,
+  type VARCHAR(32) NOT NULL,
+  title_template VARCHAR(256) NOT NULL,
+  content_template CLOB NOT NULL,
+  advance_minutes INT NOT NULL DEFAULT 1440,
+  enabled INT DEFAULT 1,
+  create_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  deleted INT NOT NULL DEFAULT 0
+);

@@ -14,6 +14,7 @@
       <el-divider />
       <el-button type="primary" @click="addToPlan">{{ $t('route.addToPlan') }}</el-button>
       <el-button :type="favorited ? 'warning' : ''" @click="toggleFav">{{ favorited ? $t('common.favorited') : $t('common.favorite') }}</el-button>
+      <el-button type="success" @click="exportCalendar">{{ $t('route.exportCalendar') }}</el-button>
     </el-card>
   </div>
 </template>
@@ -56,5 +57,25 @@ async function addToPlan() {
   })
   ElMessage.success(t('route.addedToPlan'))
   router.push('/front/me/plans')
+}
+async function exportCalendar() {
+  if (!(await ensureLogin())) return
+  const planRes = await user.savePlan({
+    title: item.value.title + t('route.myPlanSuffix'),
+    city: item.value.city,
+    detail: item.value.detail,
+    startDate: new Date().toISOString().slice(0, 10),
+    status: 'DRAFT'
+  })
+  const planId = planRes.data.id
+  const res = await user.exportCalendar(planId)
+  const blob = new Blob([res.data], { type: 'text/calendar;charset=utf-8' })
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = `trip-${planId}.ics`
+  a.click()
+  URL.revokeObjectURL(url)
+  ElMessage.success(t('route.exportSuccess'))
 }
 </script>

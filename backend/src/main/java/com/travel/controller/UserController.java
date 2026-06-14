@@ -13,9 +13,11 @@ import com.travel.service.CouponService;
 import com.travel.service.RecommendationService;
 import com.travel.service.NotificationService;
 import com.travel.service.PaymentService;
+import com.travel.service.TripCalendarService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
+import javax.servlet.http.HttpServletResponse;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
@@ -45,6 +47,7 @@ public class UserController {
     @Autowired private CouponService couponService;
     @Autowired private PaymentService paymentService;
     @Autowired private com.travel.service.SearchIndexService searchIndexService;
+    @Autowired private TripCalendarService tripCalendarService;
 
     // ---------- Ticket order ----------
     @PostMapping("/ticket/book")
@@ -358,6 +361,44 @@ public class UserController {
         if (p == null || !p.getUserId().equals(me.getId())) throw new BusinessException(ErrorCode.AUTH_002, "无权操作");
         routePlanMapper.deleteById(id);
         return Result.success();
+    }
+
+    @GetMapping("/plan/{id}/calendar")
+    public void exportCalendar(@PathVariable Long id, HttpServletResponse response) throws Exception {
+        SysUser me = CurrentUserHolder.require();
+        RoutePlan plan = routePlanMapper.selectById(id);
+        if (plan == null || !plan.getUserId().equals(me.getId())) throw new BusinessException(ErrorCode.AUTH_002, "无权操作");
+        String ics = tripCalendarService.generateIcs(plan);
+        response.setContentType("text/calendar;charset=UTF-8");
+        response.setHeader("Content-Disposition", "attachment; filename=\"trip-" + id + ".ics\"");
+        response.getWriter().write(ics);
+        response.getWriter().flush();
+    }
+
+    @PostMapping("/plan/{id}/reminder")
+    public Result<Map<String, Object>> toggleReminder(@PathVariable Long id, @RequestBody Map<String, Object> body) {
+        SysUser me = CurrentUserHolder.require();
+        RoutePlan plan = routePlanMapper.selectById(id);
+        if (plan == null || !plan.getUserId().equals(me.getId())) throw new BusinessException(ErrorCode.AUTH_002, "无权操作");
+        boolean enabled = Boolean.TRUE.equals(body.get("enabled"));
+        if (enabled) {
+            tripCalendarService.createReminders(id, me.getId());
+        } else {
+            tripCalendarService.cancelReminders(id, me.getId());
+        }
+        Map<String, Object> result = new HashMap<>();
+        result.put("enabled", enabled);
+        return Result.success(result);
+    }
+
+    @GetMapping("/plan/{id}/reminder/status")
+    public Result<Map<String, Object>> reminderStatus(@PathVariable Long id) {
+        SysUser me = CurrentUserHolder.require();
+        RoutePlan plan = routePlanMapper.selectById(id);
+        if (plan == null || !plan.getUserId().equals(me.getId())) throw new BusinessException(ErrorCode.AUTH_002, "无权操作");
+        Map<String, Object> result = new HashMap<>();
+        result.put("enabled", tripCalendarService.hasActiveReminders(id, me.getId()));
+        return Result.success(result);
     }
 
     @PostMapping("/share/like/{id}")

@@ -51,6 +51,8 @@ public class AdminController {
     @Autowired private RefundRecordMapper refundRecordMapper;
     @Autowired private com.travel.service.PaymentService paymentService;
     @Autowired private com.travel.service.SearchIndexService searchIndexService;
+    @Autowired private com.travel.mapper.ReminderTemplateMapper reminderTemplateMapper;
+    @Autowired private com.travel.mapper.TripReminderMapper tripReminderMapper;
 
     // ---- Dashboard ----
     @GetMapping("/dashboard")
@@ -895,5 +897,45 @@ public class AdminController {
         }
         paymentService.verifyOrder(orderNo, orderType);
         return Result.success();
+    }
+
+    // ---- Reminder Template Management ----
+    @GetMapping("/reminder-template/list")
+    public Result<List<com.travel.entity.ReminderTemplate>> reminderTemplateList() {
+        return Result.success(reminderTemplateMapper.selectList(
+                new QueryWrapper<com.travel.entity.ReminderTemplate>().orderByDesc("create_time")));
+    }
+
+    @PostMapping("/reminder-template/save")
+    public Result<com.travel.entity.ReminderTemplate> saveReminderTemplate(@RequestBody com.travel.entity.ReminderTemplate tpl) {
+        if (tpl.getId() != null) {
+            reminderTemplateMapper.updateById(tpl);
+        } else {
+            tpl.setCreateTime(java.time.LocalDateTime.now());
+            tpl.setDeleted(0);
+            reminderTemplateMapper.insert(tpl);
+        }
+        return Result.success(tpl);
+    }
+
+    @DeleteMapping("/reminder-template/{id}")
+    public Result<Void> deleteReminderTemplate(@PathVariable Long id) {
+        reminderTemplateMapper.deleteById(id);
+        return Result.success();
+    }
+
+    @GetMapping("/reminder/stats")
+    public Result<Map<String, Object>> reminderStats() {
+        Map<String, Object> stats = new HashMap<>();
+        stats.put("totalReminders", tripReminderMapper.selectCount(new QueryWrapper<com.travel.entity.TripReminder>()));
+        stats.put("pendingCount", tripReminderMapper.selectCount(
+                new QueryWrapper<com.travel.entity.TripReminder>().eq("status", "PENDING")));
+        stats.put("sentCount", tripReminderMapper.selectCount(
+                new QueryWrapper<com.travel.entity.TripReminder>().eq("status", "SENT")));
+        stats.put("cancelledCount", tripReminderMapper.selectCount(
+                new QueryWrapper<com.travel.entity.TripReminder>().eq("status", "CANCELLED")));
+        stats.put("templateCount", reminderTemplateMapper.selectCount(
+                new QueryWrapper<com.travel.entity.ReminderTemplate>()));
+        return Result.success(stats);
     }
 }

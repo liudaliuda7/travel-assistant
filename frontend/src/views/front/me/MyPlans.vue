@@ -27,11 +27,13 @@
           <el-tag>{{ row.status === 'CONFIRMED' ? $t('me.plans.confirmed') : $t('me.plans.draft') }}</el-tag>
         </template>
       </el-table-column>
-      <el-table-column :label="$t('common.actions')" width="220">
+      <el-table-column :label="$t('common.actions')" width="340">
         <template #default="{row}">
+          <el-button size="small" type="success" @click="exportCalendar(row)">{{ $t('route.exportCalendar') }}</el-button>
           <el-button size="small" type="warning" @click="viewOnMap(row)">{{ $t('me.plans.viewMap') }}</el-button>
           <el-button size="small" @click="edit(row)">{{ $t('common.edit') }}</el-button>
           <el-button size="small" type="danger" @click="remove(row)">{{ $t('common.delete') }}</el-button>
+          <el-switch v-model="row._reminderEnabled" :active-text="$t('route.reminderSwitch')" style="margin-left:8px" @change="(val) => toggleReminder(row, val)" />
         </template>
       </el-table-column>
     </el-table>
@@ -69,7 +71,16 @@ const { t } = useI18n()
 const router = useRouter()
 const list = ref([]); const showDlg = ref(false)
 const form = reactive({})
-async function load() { list.value = (await user.myPlans()).data }
+async function load() {
+  const data = (await user.myPlans()).data
+  for (const item of data) {
+    try {
+      const res = await user.getReminderStatus(item.id)
+      item._reminderEnabled = res.data.enabled
+    } catch { item._reminderEnabled = false }
+  }
+  list.value = data
+}
 function openCreate() {
   Object.assign(form, { id: null, title: '', city: '', startDate: '', endDate: '', budget: 0, detail: '', status: 'DRAFT' })
   showDlg.value = true
@@ -123,6 +134,28 @@ function viewOnMap(row) {
     return
   }
   router.push({ path: '/front/route-map', query: { city: row.city } })
+}
+
+async function exportCalendar(row) {
+  const res = await user.exportCalendar(row.id)
+  const blob = new Blob([res.data], { type: 'text/calendar;charset=utf-8' })
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = `trip-${row.id}.ics`
+  a.click()
+  URL.revokeObjectURL(url)
+  ElMessage.success(t('route.exportSuccess'))
+}
+
+async function toggleReminder(row, enabled) {
+  if (enabled && !row.startDate) {
+    row._reminderEnabled = false
+    ElMessage.warning(t('route.needPlanFirst'))
+    return
+  }
+  await user.setReminder(row.id, { enabled })
+  ElMessage.success(enabled ? t('route.reminderOn') : t('route.reminderOff'))
 }
 
 onMounted(load)

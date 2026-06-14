@@ -10,6 +10,7 @@
           <el-menu-item index="/admin/users">{{ $t('admin.menu.users') }}</el-menu-item>
           <el-menu-item index="/admin/rooms">{{ $t('admin.menu.rooms') }}</el-menu-item>
           <el-menu-item index="/admin/notifications">{{ $t('admin.menu.notifications') }}</el-menu-item>
+          <el-menu-item index="/admin/reminder-manage">{{ $t('admin.menu.reminderManage') }}</el-menu-item>
           <el-menu-item index="/admin/profile">{{ $t('admin.menu.profile') }}</el-menu-item>
         </el-sub-menu>
         <el-sub-menu index="g-scenic">
