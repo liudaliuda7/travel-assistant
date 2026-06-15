@@ -908,6 +908,18 @@ public class AdminController {
 
     @PostMapping("/reminder-template/save")
     public Result<com.travel.entity.ReminderTemplate> saveReminderTemplate(@RequestBody com.travel.entity.ReminderTemplate tpl) {
+        if (tpl.getName() == null || tpl.getName().trim().isEmpty()) {
+            throw new BusinessException(ErrorCode.VAL_003, "模板名称必填");
+        }
+        if (tpl.getType() == null || tpl.getType().trim().isEmpty()) {
+            throw new BusinessException(ErrorCode.VAL_003, "提醒类型必填");
+        }
+        if (tpl.getTitleTemplate() == null || tpl.getTitleTemplate().trim().isEmpty()) {
+            throw new BusinessException(ErrorCode.VAL_003, "标题模板必填");
+        }
+        if (tpl.getContentTemplate() == null || tpl.getContentTemplate().trim().isEmpty()) {
+            throw new BusinessException(ErrorCode.VAL_003, "内容模板必填");
+        }
         if (tpl.getId() != null) {
             reminderTemplateMapper.updateById(tpl);
         } else {

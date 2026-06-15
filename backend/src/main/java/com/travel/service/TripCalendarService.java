@@ -32,12 +32,12 @@ public class TripCalendarService {
 
     public String generateIcs(RoutePlan plan) {
         StringBuilder sb = new StringBuilder();
-        sb.append("BEGIN:VCALENDAR\r\n");
-        sb.append("VERSION:2.0\r\n");
-        sb.append("PRODID:-//SmartTravel//TripCalendar//CN\r\n");
-        sb.append("CALSCALE:GREGORIAN\r\n");
-        sb.append("METHOD:PUBLISH\r\n");
-        sb.append("X-WR-CALNAME:").append(plan.getTitle()).append("\r\n");
+        appendLine(sb, "BEGIN:VCALENDAR");
+        appendLine(sb, "VERSION:2.0");
+        appendLine(sb, "PRODID:-//SmartTravel//TripCalendar//CN");
+        appendLine(sb, "CALSCALE:GREGORIAN");
+        appendLine(sb, "METHOD:PUBLISH");
+        appendLine(sb, "X-WR-CALNAME:" + escapeIcsText(plan.getTitle()));
 
         LocalDate start = plan.getStartDate();
         LocalDate end = plan.getEndDate();
@@ -60,24 +60,24 @@ public class TripCalendarService {
                 dayDetail = plan.getCity() + " - 第" + (day + 1) + "天行程";
             }
 
-            sb.append("BEGIN:VEVENT\r\n");
-            sb.append("UID:").append(uid).append("@smarttravel\r\n");
-            sb.append("DTSTART;VALUE=DATE:").append(eventDate.format(DateTimeFormatter.BASIC_ISO_DATE)).append("\r\n");
-            sb.append("DTEND;VALUE=DATE:").append(eventDate.plusDays(1).format(DateTimeFormatter.BASIC_ISO_DATE)).append("\r\n");
-            sb.append("SUMMARY:").append(plan.getTitle()).append(" - 第").append(day + 1).append("天\r\n");
-            sb.append("DESCRIPTION:").append(escapeIcsText(dayDetail)).append("\r\n");
-            sb.append("LOCATION:").append(plan.getCity() != null ? plan.getCity() : "").append("\r\n");
+            appendLine(sb, "BEGIN:VEVENT");
+            appendLine(sb, "UID:" + uid + "@smarttravel");
+            appendLine(sb, "DTSTART;VALUE=DATE:" + eventDate.format(DateTimeFormatter.BASIC_ISO_DATE));
+            appendLine(sb, "DTEND;VALUE=DATE:" + eventDate.plusDays(1).format(DateTimeFormatter.BASIC_ISO_DATE));
+            appendLine(sb, "SUMMARY:" + escapeIcsText(plan.getTitle()) + " - 第" + (day + 1) + "天");
+            appendLine(sb, "DESCRIPTION:" + escapeIcsText(dayDetail));
+            appendLine(sb, "LOCATION:" + escapeIcsText(plan.getCity() != null ? plan.getCity() : ""));
 
-            sb.append("BEGIN:VALARM\r\n");
-            sb.append("TRIGGER:-PT8H\r\n");
-            sb.append("ACTION:DISPLAY\r\n");
-            sb.append("DESCRIPTION:").append(plan.getTitle()).append(" - 第").append(day + 1).append("天即将开始\r\n");
-            sb.append("END:VALARM\r\n");
+            appendLine(sb, "BEGIN:VALARM");
+            appendLine(sb, "TRIGGER:-PT8H");
+            appendLine(sb, "ACTION:DISPLAY");
+            appendLine(sb, "DESCRIPTION:" + escapeIcsText(plan.getTitle()) + " - 第" + (day + 1) + "天即将开始");
+            appendLine(sb, "END:VALARM");
 
-            sb.append("END:VEVENT\r\n");
+            appendLine(sb, "END:VEVENT");
         }
 
-        sb.append("END:VCALENDAR\r\n");
+        appendLine(sb, "END:VCALENDAR");
         return sb.toString();
     }
 
@@ -148,5 +148,30 @@ public class TripCalendarService {
                 .replace("\n", "\\n")
                 .replace(",", "\\,")
                 .replace(";", "\\;");
+    }
+
+    private void appendLine(StringBuilder sb, String line) {
+        byte[] bytes = line.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        if (bytes.length <= 75) {
+            sb.append(line).append("\r\n");
+            return;
+        }
+        int byteCount = 0;
+        int i = 0;
+        boolean firstLine = true;
+        while (i < line.length()) {
+            int cp = line.codePointAt(i);
+            int cpBytes = Character.toString(cp).getBytes(java.nio.charset.StandardCharsets.UTF_8).length;
+            int limit = firstLine ? 75 : 74;
+            if (byteCount + cpBytes > limit) {
+                sb.append("\r\n ");
+                byteCount = 1;
+                firstLine = false;
+            }
+            sb.appendCodePoint(cp);
+            byteCount += cpBytes;
+            i += Character.charCount(cp);
+        }
+        sb.append("\r\n");
     }
 }
