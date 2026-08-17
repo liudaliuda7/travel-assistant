@@ -2,7 +2,7 @@
   <div>
     <header class="front-header">
       <div class="front-header-inner">
-        <div class="brand">🌏 {{ $t('nav.brand') }}</div>
+        <div class="brand">{{ $t('nav.brand') }}</div>
         
         <nav class="nav-links">
           <router-link to="/front/home" :class="{active: $route.path.endsWith('/front/home')}">{{ $t('nav.home') }}</router-link>

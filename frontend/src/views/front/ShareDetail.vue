@@ -1,8 +1,7 @@
 <template>
-  <div class="page-container" v-if="item">
-    <el-card>
+  <div class="page-container detail-page" v-if="item">
       <img class="detail-cover" :src="item.cover" />
-      <h2 style="margin:16px 0 8px">{{ item.title }}</h2>
+      <h2 class="detail-title">{{ item.title }}</h2>
       <div class="card-meta">
         {{ item.city }} ·
         <span class="author-link" @click="goProfile">{{ item.nickname || item.username }}</span>
@@ -15,7 +14,6 @@
       <div style="white-space:pre-wrap;line-height:1.8">{{ item.content }}</div>
       <el-divider />
       <el-button type="danger" plain @click="like">👍 {{ $t('common.like') }} ({{ item.likeCount }})</el-button>
-    </el-card>
   </div>
 </template>
 

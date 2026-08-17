@@ -1,7 +1,7 @@
 <template>
-  <div class="page-container" v-if="item">
+  <div class="page-container detail-page" v-if="item">
     <el-card>
-      <h2>{{ item.title }}</h2>
+      <h2 class="detail-title">{{ item.title }}</h2>
       <div style="color:#999;font-size:12px">{{ item.author }} · 👁 {{ item.viewCount }} · {{ item.createTime }}</div>
       <img class="detail-cover" :src="item.cover" style="margin-top:12px" />
       <div style="white-space:pre-wrap;line-height:1.8;margin-top:16px">{{ item.content }}</div>

@@ -1,244 +1,288 @@
 <template>
   <div>
-    <div class="banner">
-      <div class="banner-title">{{ $t('home.banner.title') }} 🌏</div>
-      <div class="banner-sub">{{ $t('home.banner.subtitle') }}</div>
-      <div style="margin-top:24px">
-        <SearchBox />
+    <!-- 轮播 Banner（淡入淡出 + 蒙尘颗粒 + 固定搜索区） -->
+    <div class="banner-wrap">
+      <el-carousel class="banner-carousel" height="500px" :interval="5200" arrow="hover">
+        <el-carousel-item v-for="(img, i) in bannerSlides" :key="i">
+          <div class="banner-slide" :style="{ backgroundImage: 'url(' + img + ')' }">
+            <div class="banner-content">
+              <div class="banner-eyebrow">{{ $t('home.banner.eyebrow') }}</div>
+              <div class="banner-title">{{ $t('home.banner.title') }}</div>
+              <div class="banner-sub">{{ $t('home.banner.subtitle') }}</div>
+            </div>
+          </div>
+        </el-carousel-item>
+      </el-carousel>
+      <div class="banner-dust"></div>
+      <div class="banner-fixed">
+        <div class="banner-search"><SearchBox /></div>
+        <el-button class="plan-float-btn" type="primary" size="large" @click="planDialogVisible = true">
+          {{ $t('home.aiPlan.startBtn') }}
+        </el-button>
       </div>
     </div>
+
+    <!-- AI 行程规划弹窗 -->
+    <el-dialog v-model="planDialogVisible" :title="$t('home.aiPlan.heading')" width="440px" class="plan-dialog">
+      <div class="plan-dialog-desc">{{ $t('home.aiPlan.description') }}</div>
+      <el-form label-position="top">
+        <el-form-item :label="$t('home.aiPlan.cityLabel')">
+          <el-input v-model="planForm.city" :placeholder="$t('home.aiPlan.cityPlaceholder')" @keyup.enter="goPlan" />
+        </el-form-item>
+        <el-form-item :label="$t('common.days')">
+          <el-input-number v-model="planForm.days" :min="1" :max="15" controls-position="right" style="width:100%" />
+        </el-form-item>
+        <el-form-item :label="$t('common.budget')">
+          <el-input-number v-model="planForm.budget" :min="100" :step="500" controls-position="right" style="width:100%" />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="planDialogVisible = false">{{ $t('common.cancel') }}</el-button>
+        <el-button type="primary" @click="goPlan">{{ $t('home.aiPlan.startBtn') }}</el-button>
+      </template>
+    </el-dialog>
+
     <div class="page-container">
 
-      <div class="section-title">{{ $t('home.aiPlan.title') }}</div>
-      <el-card class="ai-plan-card">
-        <div class="ai-plan-entry">
-          <div class="ai-plan-left">
-            <div class="ai-plan-icon">🤖</div>
-            <div>
-              <div style="font-size:18px;font-weight:700;color:#333">{{ $t('home.aiPlan.heading') }}</div>
-              <div style="color:#666;margin-top:6px">{{ $t('home.aiPlan.description') }}</div>
-            </div>
-          </div>
-          <div class="ai-plan-form">
-            <el-input v-model="planForm.city" :placeholder="$t('home.aiPlan.cityPlaceholder')" style="width:130px" />
-            <el-input-number v-model="planForm.days" :min="1" :max="15" :placeholder="$t('common.days')" style="width:120px" controls-position="right" />
-            <el-input-number v-model="planForm.budget" :min="100" :step="500" :placeholder="$t('common.budget')" style="width:150px" controls-position="right" />
-            <el-button type="primary" size="large" @click="goPlan">{{ $t('home.aiPlan.startBtn') }}</el-button>
-          </div>
+      <!-- 01 热门榜单（Tab 切换） -->
+      <section class="home-section reveal">
+        <div class="section-title">
+          <span class="section-num">01</span>
+          <span>{{ $t('home.rank.title') }}</span>
         </div>
-      </el-card>
-
-      <div class="section-title">
-        <span>{{ $t('home.recommend.title') }}</span>
-        <el-button v-if="store.isLogin" text type="primary" size="small" @click="refreshRecs" :loading="recLoading" style="margin-left:12px">{{ $t('home.recommend.refresh') }}</el-button>
-      </div>
-      <div class="rec-scroll-wrapper" v-if="recList.length > 0">
-        <div class="rec-scroll">
-          <div class="rec-card" v-for="item in recList" :key="item.type + '_' + item.id" @click="goRecDetail(item)">
-            <div class="rec-card-img-wrap">
-              <img class="rec-card-cover" :src="item.cover" @error="e => e.target.src='https://placehold.co/300x200?text=Travel'" />
-              <span class="rec-type-tag" :class="'tag-' + item.type">{{ typeLabel(item.type) }}</span>
-              <el-button class="rec-dislike-btn" circle size="small" @click.stop="dislikeItem(item)" :title="$t('home.recommend.dislikeBtn')">✕</el-button>
-            </div>
-            <div class="rec-card-body">
-              <div class="rec-card-name">{{ item.name }}</div>
-              <div class="rec-card-meta">
-                <span>{{ item.city }}</span>
-                <span v-if="item.rating"> · ⭐{{ item.rating }}</span>
+        <div class="rank-tabs-wrap">
+          <el-tabs v-model="activeTab" class="rank-tabs">
+            <el-tab-pane :label="$t('home.hotScenics')" name="scenic" />
+            <el-tab-pane :label="$t('home.hotHotels')" name="hotel" />
+            <el-tab-pane :label="$t('home.hotRoutes')" name="route" />
+            <el-tab-pane :label="$t('home.recentShares')" name="share" />
+            <el-tab-pane :label="$t('home.hotNotes')" name="note" />
+          </el-tabs>
+          <div class="tab-line" :style="tabLineStyle"></div>
+        </div>
+        <transition-group
+          name="rank"
+          tag="div"
+          class="card-grid"
+          @enter="onRankEnter"
+          @before-leave="onRankBeforeLeave"
+        >
+          <div class="card" v-for="(r, idx) in rankList" :key="activeTab + '_' + r.id" :data-index="idx" @click="goRank(r)">
+            <img class="card-cover" :src="r.cover" @error="e => e.target.src='https://placehold.co/600x400?text=Travel'" />
+            <div class="card-body">
+              <div class="card-divider"></div>
+              <div class="card-title">{{ r.name || r.title }}</div>
+              <div class="card-meta">
+                {{ r.city }}<template v-if="rankMeta(r)"> · {{ rankMeta(r) }}</template>
               </div>
-              <div class="rec-card-price" v-if="item.price != null">¥{{ item.price }}</div>
+              <div class="price-row" v-if="rankPrice(r) != null">
+                <span class="price">¥<span v-count-up="rankPrice(r)">{{ rankPrice(r) }}</span></span> {{ $t('common.startingFrom') }}
+              </div>
             </div>
           </div>
-        </div>
-      </div>
-      <el-empty v-else-if="!recLoading" :description="$t('home.recommend.empty')" :image-size="60" />
+        </transition-group>
+      </section>
 
-      <div class="section-title">{{ $t('home.hotScenics') }}</div>
-      <div class="card-grid">
-        <div class="card" v-for="s in data.hotScenics" :key="s.id" @click="$router.push('/front/scenic/'+s.id)">
-          <img class="card-cover" :src="s.cover" />
-          <div class="card-body">
-            <div class="card-title">{{ s.name }}</div>
-            <div class="card-meta">{{ s.city }} · {{ s.level }} · {{ $t('common.rating') }} {{ s.rating }}</div>
-            <div style="margin-top:6px"><span class="price">¥{{ s.ticketPrice }}</span> {{ $t('common.startingFrom') }}</div>
+      <!-- 02 资讯 -->
+      <section class="home-section reveal">
+        <div class="section-title">
+          <span class="section-num">02</span>
+          <span>{{ $t('home.recentNews') }}</span>
+        </div>
+        <el-card shadow="never">
+          <div v-for="(n, idx) in data.recentNews" :key="n.id" class="news-row" @click="$router.push('/front/news/'+n.id)">
+            <span class="news-index">{{ String(idx + 1).padStart(2, '0') }}</span>
+            <div style="flex:1">
+              <div class="news-title">{{ n.title }}</div>
+              <div class="news-summary">{{ n.summary }}</div>
+            </div>
           </div>
-        </div>
-      </div>
-
-      <div class="section-title">{{ $t('home.hotHotels') }}</div>
-      <div class="card-grid">
-        <div class="card" v-for="h in data.hotHotels" :key="h.id" @click="$router.push('/front/hotel/'+h.id)">
-          <img class="card-cover" :src="h.cover" />
-          <div class="card-body">
-            <div class="card-title">{{ h.name }}</div>
-            <div class="card-meta">{{ h.city }} · {{ h.star }}{{ $t('common.star') }} · {{ $t('common.rating') }} {{ h.rating }}</div>
-            <div><span class="price">¥{{ h.price }}</span> {{ $t('common.perNight') }}</div>
-          </div>
-        </div>
-      </div>
-
-      <div class="section-title">{{ $t('home.hotRoutes') }}</div>
-      <div class="card-grid">
-        <div class="card" v-for="r in data.hotRoutes" :key="r.id" @click="$router.push('/front/route/'+r.id)">
-          <img class="card-cover" :src="r.cover" />
-          <div class="card-body">
-            <div class="card-title">{{ r.title }}</div>
-            <div class="card-meta">{{ r.city }} · {{ r.days }}{{ $t('common.dayUnit') }} · {{ $t('common.rating') }} {{ r.rating }}</div>
-            <div><span class="price">¥{{ r.price }}</span> {{ $t('common.startingFrom') }}</div>
-          </div>
-        </div>
-      </div>
-
-      <div class="section-title">{{ $t('home.recentShares') }}</div>
-      <div class="card-grid">
-        <div class="card" v-for="s in data.recentShares" :key="s.id" @click="$router.push('/front/share/'+s.id)">
-          <img class="card-cover" :src="s.cover" />
-          <div class="card-body">
-            <div class="card-title">{{ s.title }}</div>
-            <div class="card-meta">{{ s.city }} · 👍 {{ s.likeCount }} · 👁 {{ s.viewCount }}</div>
-          </div>
-        </div>
-      </div>
-
-      <div class="section-title">{{ $t('home.hotNotes') }}</div>
-      <div class="card-grid">
-        <div class="card" v-for="n in data.hotNotes" :key="n.id" @click="$router.push('/front/note/'+n.id)">
-          <img class="card-cover" :src="n.cover" @error="e => e.target.src='https://placehold.co/600x400?text=Note'" />
-          <div class="card-body">
-            <div class="card-title">{{ n.title }}</div>
-            <div class="card-meta">{{ n.city }} · 👍 {{ n.likeCount }} · 👁 {{ n.viewCount }}</div>
-          </div>
-        </div>
-      </div>
-
-      <div class="section-title">{{ $t('home.recentNews') }}</div>
-      <el-card>
-        <div v-for="n in data.recentNews" :key="n.id" style="padding:8px 0;border-bottom:1px dashed #eee;cursor:pointer" @click="$router.push('/front/news/'+n.id)">
-          <div style="font-size:15px;font-weight:600">{{ n.title }}</div>
-          <div style="color:#999;font-size:12px;margin-top:4px">{{ n.summary }}</div>
-        </div>
-      </el-card>
+        </el-card>
+      </section>
     </div>
   </div>
 </template>
 
 <script setup>
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, computed, watch, nextTick, onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
-import { ElMessage } from 'element-plus'
 import { useI18n } from 'vue-i18n'
-import { pub, recommend } from '../../api/modules'
-import { useUserStore } from '../../store/user'
+import { pub } from '../../api/modules'
 import SearchBox from '../../components/SearchBox.vue'
 
 const { t } = useI18n()
 const router = useRouter()
-const store = useUserStore()
 const data = ref({ hotScenics: [], hotHotels: [], hotRoutes: [], recentShares: [], hotNotes: [], recentNews: [] })
 const planForm = reactive({ city: '', days: 3, budget: 3000 })
-const recList = ref([])
-const recLoading = ref(false)
+const planDialogVisible = ref(false)
+
+/* 轮播 Banner 图片（风景 / 海岛 / 雪山等美景） */
+const bannerSlides = [
+  'https://picsum.photos/id/1015/1600/700',
+  'https://picsum.photos/id/1036/1600/700',
+  'https://picsum.photos/id/1019/1600/700',
+  'https://picsum.photos/id/1044/1600/700'
+]
+
+/* 热门榜单 Tab */
+const activeTab = ref('scenic')
+const rankList = computed(() => {
+  const d = data.value
+  switch (activeTab.value) {
+    case 'hotel': return d.hotHotels.slice(0, 4)
+    case 'route': return d.hotRoutes.slice(0, 4)
+    case 'share': return d.recentShares.slice(0, 4)
+    case 'note': return d.hotNotes.slice(0, 4)
+    default: return d.hotScenics.slice(0, 4)
+  }
+})
+function rankMeta(r) {
+  switch (activeTab.value) {
+    case 'scenic': return (r.level || '') + ' · ' + t('common.rating') + ' ' + r.rating
+    case 'hotel': return r.star + t('common.star') + ' · ' + t('common.rating') + ' ' + r.rating
+    case 'route': return r.days + t('common.dayUnit') + ' · ' + t('common.rating') + ' ' + r.rating
+    case 'share':
+    case 'note': return '👍 ' + r.likeCount + ' · 👁 ' + r.viewCount
+    default: return ''
+  }
+}
+function rankPrice(r) {
+  return (r.price != null) ? r.price : ((r.ticketPrice != null) ? r.ticketPrice : null)
+}
+function goRank(r) {
+  const base = { scenic: '/front/scenic/', hotel: '/front/hotel/', route: '/front/route/', share: '/front/share/', note: '/front/note/' }
+  router.push(base[activeTab.value] + r.id)
+}
+
+/* Tab 切换动画钩子：卡片按序号逐个延迟进入 */
+function onRankEnter(el) {
+  el.style.transitionDelay = (Number(el.dataset.index || 0) * 70) + 'ms'
+}
+function onRankBeforeLeave(el) {
+  el.style.transitionDelay = '0ms'
+}
+
+/* 激活 Tab 下方的指示横线（跟随 tab，从中间向两边展开） */
+const tabLineStyle = ref({ left: '0px', width: '0px', top: '44px' })
+function updateTabLine(expand) {
+  nextTick(() => {
+    const wrap = document.querySelector('.rank-tabs-wrap')
+    const nav = document.querySelector('.rank-tabs .el-tabs__nav')
+    const active = nav && nav.querySelector('.el-tabs__item.is-active')
+    const lineEl = document.querySelector('.tab-line')
+    if (!wrap || !active || !lineEl) return
+    const wr = wrap.getBoundingClientRect()
+    const ar = active.getBoundingClientRect()
+    tabLineStyle.value = {
+      left: (ar.left - wr.left) + 'px',
+      width: ar.width + 'px',
+      top: (ar.bottom - wr.top + 1) + 'px'
+    }
+    if (expand) {
+      lineEl.classList.remove('expanding')
+      void lineEl.offsetWidth
+      lineEl.classList.add('expanding')
+    }
+  })
+}
+watch(activeTab, () => updateTabLine(true))
+function onWindowResize() { updateTabLine(false) }
 
 onMounted(async () => {
   const res = await pub.home()
   data.value = res.data
-  loadRecommendations()
+  initReveal()
+  updateTabLine(false)
+  window.addEventListener('resize', onWindowResize)
 })
+onUnmounted(() => window.removeEventListener('resize', onWindowResize))
 
-async function loadRecommendations() {
-  recLoading.value = true
-  try {
-    if (store.isLogin) {
-      const res = await recommend.list({ limit: 10 })
-      recList.value = res.data || []
-    } else {
-      const res = await recommend.hot({ limit: 10 })
-      recList.value = res.data || []
-    }
-  } catch (e) {
-    const res = await recommend.hot({ limit: 10 })
-    recList.value = res.data || []
-  }
-  recLoading.value = false
-}
-
-async function refreshRecs() {
-  recLoading.value = true
-  try {
-    const res = await recommend.refresh({ limit: 10 })
-    recList.value = res.data || []
-    ElMessage.success(t('home.recommend.refreshed'))
-  } catch (e) {
-    ElMessage.error(t('home.recommend.refreshFailed'))
-  }
-  recLoading.value = false
-}
-
-async function dislikeItem(item) {
-  if (!store.isLogin) {
-    ElMessage.warning(t('common.pleaseLogin'))
-    return
-  }
-  try {
-    await recommend.dislike({ targetType: item.type, targetId: item.id })
-    recList.value = recList.value.filter(r => !(r.type === item.type && r.id === item.id))
-    ElMessage.success(t('home.recommend.disliked'))
-  } catch (e) {
-    ElMessage.error(t('common.operationFailed'))
-  }
-}
-
-function goRecDetail(item) {
-  switch (item.type) {
-    case 'SCENIC': router.push('/front/scenic/' + item.id); break
-    case 'HOTEL': router.push('/front/hotel/' + item.id); break
-    case 'FOOD': router.push('/front/food'); break
-    default: break
-  }
-}
-
-function typeLabel(type) {
-  switch (type) {
-    case 'SCENIC': return t('common.type.scenic')
-    case 'HOTEL': return t('common.type.hotel')
-    case 'FOOD': return t('common.type.food')
-    default: return t('common.type.recommend')
-  }
+function initReveal() {
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        entry.target.classList.add('visible')
+        observer.unobserve(entry.target)
+      }
+    })
+  }, { threshold: 0.08 })
+  document.querySelectorAll('.reveal:not(.visible)').forEach(el => observer.observe(el))
 }
 
 function goPlan() {
   if (!planForm.city) return
+  planDialogVisible.value = false
   router.push({ path: '/front/ai-plan', query: { city: planForm.city, days: planForm.days, budget: planForm.budget } })
 }
 </script>
 
 <style scoped>
-.ai-plan-card { margin-bottom: 24px; }
-.ai-plan-entry { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px; }
-.ai-plan-left { display: flex; align-items: center; gap: 16px; }
-.ai-plan-icon { font-size: 42px; }
-.ai-plan-form { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.banner-eyebrow {
+  font-family: 'Playfair Display', serif;
+  font-size: 13px; letter-spacing: 6px; text-transform: uppercase;
+  opacity: .75; margin-bottom: 10px; z-index: 1;
+  font-style: italic;
+}
+.plan-dialog-desc { color: var(--ink-3); font-size: 13.5px; margin-bottom: 18px; }
 
-.rec-scroll-wrapper { margin-bottom: 24px; overflow: hidden; }
-.rec-scroll { display: flex; gap: 16px; overflow-x: auto; padding-bottom: 8px; scroll-behavior: smooth; }
-.rec-scroll::-webkit-scrollbar { height: 6px; }
-.rec-scroll::-webkit-scrollbar-thumb { background: #ddd; border-radius: 3px; }
+.home-section { margin-bottom: 8px; }
 
-.rec-card { min-width: 220px; max-width: 220px; border-radius: 12px; overflow: hidden; background: #fff; box-shadow: 0 2px 12px rgba(0,0,0,0.08); cursor: pointer; transition: transform 0.2s, box-shadow 0.2s; flex-shrink: 0; }
-.rec-card:hover { transform: translateY(-4px); box-shadow: 0 6px 20px rgba(0,0,0,0.12); }
+/* 热门榜单 Tab（无下划线，纯文字切换） */
+.rank-tabs-wrap { position: relative; margin-bottom: 26px; }
+.rank-tabs :deep(.el-tabs__header) { margin-bottom: 0; border-bottom: none; }
+.rank-tabs :deep(.el-tabs__nav-wrap::after) { display: none; }
+.rank-tabs :deep(.el-tabs__active-bar) { display: none; }
+.rank-tabs :deep(.el-tabs__item) {
+  font-family: var(--font-display); font-size: 15px; color: var(--ink-2);
+  height: 46px; line-height: 46px; padding: 0 6px; margin-right: 32px;
+  transition: color .25s;
+}
+.rank-tabs :deep(.el-tabs__item:hover) { color: var(--brand); }
+.rank-tabs :deep(.el-tabs__item.is-active) { color: var(--brand); font-weight: 700; }
 
-.rec-card-img-wrap { position: relative; height: 140px; overflow: hidden; }
-.rec-card-cover { width: 100%; height: 100%; object-fit: cover; }
-.rec-type-tag { position: absolute; top: 8px; left: 8px; padding: 2px 8px; border-radius: 4px; font-size: 11px; color: #fff; font-weight: 600; }
-.tag-SCENIC { background: #67c23a; }
-.tag-HOTEL { background: #409eff; }
-.tag-FOOD { background: #e6a23c; }
+/* 激活 Tab 下方的指示横线（跟随 tab，从中间向两边展开） */
+.tab-line {
+  position: absolute;
+  height: 2px;
+  background: var(--brand);
+  transform-origin: center;
+  pointer-events: none;
+  transition: left .3s cubic-bezier(.22,.61,.36,1), width .3s cubic-bezier(.22,.61,.36,1);
+}
+.tab-line.expanding { animation: tab-line-expand .4s cubic-bezier(.22,.61,.36,1); }
+@keyframes tab-line-expand {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
 
-.rec-dislike-btn { position: absolute; top: 6px; right: 6px; background: rgba(0,0,0,0.5); color: #fff; border: none; font-size: 12px; width: 24px; height: 24px; }
-.rec-dislike-btn:hover { background: rgba(220,53,69,0.8); }
+/* Tab 卡片逐个上移淡入 */
+.rank-enter-active { transition: opacity .4s ease, transform .4s ease; }
+.rank-leave-active { transition: opacity .15s ease, transform .15s ease; }
+.rank-enter-from { opacity: 0; transform: translateY(22px); }
+.rank-leave-to { opacity: 0; transform: translateY(-10px); }
+.rank-move { transition: transform .3s ease; }
 
-.rec-card-body { padding: 10px 12px; }
-.rec-card-name { font-size: 14px; font-weight: 600; color: #333; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.rec-card-meta { font-size: 12px; color: #999; margin-top: 4px; }
-.rec-card-price { font-size: 14px; color: #f56c6c; font-weight: 700; margin-top: 4px; }
+/* 滚动浮现动画 */
+.reveal {
+  opacity: 0;
+  transform: translateY(28px);
+  transition: opacity .7s ease, transform .7s ease;
+}
+.reveal.visible { opacity: 1; transform: translateY(0); }
+
+/* 资讯列表 */
+.news-row {
+  display: flex; align-items: center; gap: 20px;
+  padding: 16px 4px; cursor: pointer;
+  border-bottom: 1px solid var(--line);
+  transition: background .2s;
+}
+.news-row:last-child { border-bottom: none; }
+.news-row:hover { background: var(--paper-deep); }
+.news-index {
+  font-family: 'Playfair Display', serif; font-style: italic;
+  font-size: 20px; color: var(--brand); width: 36px; text-align: center;
+}
+.news-title { font-family: var(--font-display); font-size: 16px; font-weight: 700; color: var(--ink); }
+.news-summary { color: var(--ink-3); font-size: 12.5px; margin-top: 4px; }
 </style>

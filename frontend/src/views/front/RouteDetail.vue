@@ -1,8 +1,7 @@
 <template>
-  <div class="page-container" v-if="item">
-    <el-card>
+  <div class="page-container detail-page" v-if="item">
       <img class="detail-cover" :src="item.cover" />
-      <h2 style="margin:16px 0 8px">{{ item.title }}</h2>
+      <h2 class="detail-title">{{ item.title }}</h2>
       <div class="tag-row">
         <el-tag>{{ item.city }}</el-tag>
         <el-tag type="success">{{ item.days }}{{ $t('route.dayTrip') }}</el-tag>
@@ -15,7 +14,6 @@
       <el-button type="primary" @click="addToPlan">{{ $t('route.addToPlan') }}</el-button>
       <el-button :type="favorited ? 'warning' : ''" @click="toggleFav">{{ favorited ? $t('common.favorited') : $t('common.favorite') }}</el-button>
       <el-button type="success" @click="exportCalendar">{{ $t('route.exportCalendar') }}</el-button>
-    </el-card>
   </div>
 </template>
 

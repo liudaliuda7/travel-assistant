@@ -1,39 +1,44 @@
 <template>
-  <div class="page-container">
-    <div class="section-title">{{ $t('scenic.title') }}</div>
-    <el-card>
-      <el-form inline>
-        <el-form-item :label="$t('common.search')">
-          <el-input v-model="q.keyword" :placeholder="$t('scenic.namePlaceholder')" clearable style="width:200px" @keyup.enter="load(1)" />
-        </el-form-item>
-        <el-form-item :label="$t('common.type')">
-          <el-select v-model="q.typeId" clearable :placeholder="$t('common.all')" style="width:160px">
-            <el-option v-for="t in types" :key="t.id" :label="t.name" :value="t.id" />
-          </el-select>
-        </el-form-item>
-        <el-form-item :label="$t('common.city')">
-          <el-input v-model="q.city" :placeholder="$t('scenic.cityPlaceholder')" clearable style="width:140px" />
-        </el-form-item>
-        <el-button type="primary" @click="load(1)">{{ $t('common.query') }}</el-button>
-        <el-button @click="reset">{{ $t('common.reset') }}</el-button>
-      </el-form>
-    </el-card>
-    <div class="card-grid" style="margin-top:16px">
-      <div class="card" v-for="s in list" :key="s.id" @click="$router.push('/front/scenic/'+s.id)">
-        <img class="card-cover" :src="s.cover" />
-        <div class="card-body">
-          <div class="card-title">{{ s.name }}</div>
-          <div class="card-meta">{{ s.city }} · {{ s.level }} · {{ s.typeName }}</div>
-          <div style="margin-top:6px">
-            <span class="price">¥{{ s.ticketPrice }}</span> {{ $t('common.startingFrom') }} ·
-            ⭐ {{ stats[s.id]?.avgRating ?? s.rating }} ·
-            <span style="color:#999">{{ stats[s.id]?.count ?? 0 }}{{ $t('common.reviews') }}</span>
-          </div>
+  <div>
+    <div class="page-hero" style="background:linear-gradient(135deg,#3A5F4B 0%,#5A8A6B 60%,#7BA98A 100%)">
+      <div class="hero-content">
+        <div class="hero-title">{{ $t('scenic.title') }}</div>
+        <div class="hero-sub">EXPLORE · WONDER · NATURE</div>
+        <div class="hero-search">
+          <el-input v-model="q.keyword" :placeholder="$t('scenic.namePlaceholder')" clearable @keyup.enter="load(1)" />
+          <el-button type="primary" @click="load(1)">{{ $t('common.query') }}</el-button>
         </div>
       </div>
     </div>
-    <div style="text-align:center;margin:24px 0">
-      <el-pagination layout="prev, pager, next" :total="total" :page-size="q.size" :current-page="q.page" @current-change="p => load(p)" />
+    <div class="page-container">
+      <div class="filter-bar">
+        <span class="filter-label">{{ $t('common.filter') }}</span>
+        <el-select v-model="q.typeId" clearable :placeholder="$t('common.type')" @change="load(1)">
+          <el-option v-for="t in types" :key="t.id" :label="t.name" :value="t.id" />
+        </el-select>
+        <el-input v-model="q.city" :placeholder="$t('scenic.cityPlaceholder')" clearable class="filter-city" @keyup.enter="load(1)" />
+        <div class="filter-spacer"></div>
+        <el-button text @click="reset">{{ $t('common.reset') }}</el-button>
+      </div>
+      <div class="card-grid">
+        <div class="card" v-for="s in list" :key="s.id" @click="$router.push('/front/scenic/'+s.id)">
+          <img class="card-cover" :src="s.cover" />
+          <div class="card-body">
+            <div class="card-divider"></div>
+            <div class="card-title">{{ s.name }}</div>
+            <div class="card-meta">{{ s.city }} · {{ s.level }} · {{ s.typeName }}</div>
+            <div class="price-row">
+              <span class="price">¥<span v-count-up="s.ticketPrice">{{ s.ticketPrice }}</span></span> {{ $t('common.startingFrom') }} ·
+              ⭐ <span v-count-up="stats[s.id]?.avgRating ?? s.rating">{{ stats[s.id]?.avgRating ?? s.rating }}</span> ·
+              <span><span v-count-up="stats[s.id]?.count ?? 0">{{ stats[s.id]?.count ?? 0 }}</span>{{ $t('common.reviews') }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="pager-wrap">
+        <span class="pager-count">{{ $t('common.totalRecords', { total }) }}</span>
+        <el-pagination layout="prev, pager, next" :total="total" :page-size="q.size" :current-page="q.page" @current-change="p => load(p)" />
+      </div>
     </div>
   </div>
 </template>

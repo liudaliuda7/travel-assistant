@@ -1,8 +1,8 @@
 <template>
-  <div class="page-container" v-if="item">
+  <div class="page-container detail-page" v-if="item">
     <el-card>
       <img class="detail-cover" :src="item.cover" />
-      <h2 style="margin:16px 0 8px">{{ item.name }}</h2>
+      <h2 class="detail-title">{{ item.name }}</h2>
       <div class="tag-row">
         <el-tag>{{ item.typeName || $t('common.type.scenic') }}</el-tag>
         <el-tag type="success">{{ item.level }}</el-tag>
@@ -13,31 +13,20 @@
       <div style="color:#666;margin:8px 0"><b>{{ $t('common.description') }}：</b>{{ item.description }}</div>
       <div style="margin-top:12px"><span class="price" style="font-size:22px">¥{{ item.ticketPrice }}</span> {{ $t('scenic.perPerson') }}</div>
 
-      <!-- Weather Card -->
-      <div class="weather-card" v-if="weatherData">
-        <div class="weather-card-header">
-          <span class="weather-title">🌤 {{ $t('scenic.weather.realtime') }}</span>
-          <span class="weather-city">{{ weatherData.current?.city }}</span>
+      <!-- Weather Bar（紧凑信息条） -->
+      <div class="weather-bar" v-if="weatherData">
+        <div class="weather-main" v-if="weatherData.current">
+          <span class="weather-label">{{ $t('scenic.weather.realtime') }}</span>
+          <span class="weather-temp">{{ weatherData.current.temp }}°C</span>
+          <span class="weather-text">{{ weatherData.current.text }}</span>
+          <span class="weather-detail">{{ $t('scenic.weather.feelsLike') }} {{ weatherData.current.feelsLike }}°C · {{ weatherData.current.windDir }} {{ weatherData.current.windScale }}{{ $t('common.level') }} · {{ $t('scenic.weather.humidity') }} {{ weatherData.current.humidity }}%</span>
+          <el-tag v-if="weatherData.air" :type="aqiTagType(weatherData.air.level)" size="small">AQI {{ weatherData.air.aqi }} {{ weatherData.air.category }}</el-tag>
         </div>
-        <div class="weather-current" v-if="weatherData.current">
-          <div class="weather-temp">{{ weatherData.current.temp }}°C</div>
-          <div class="weather-info">
-            <div class="weather-text">{{ weatherData.current.text }}</div>
-            <div class="weather-detail">{{ $t('scenic.weather.feelsLike') }} {{ weatherData.current.feelsLike }}°C · {{ weatherData.current.windDir }} {{ weatherData.current.windScale }}{{ $t('common.level') }} · {{ $t('scenic.weather.humidity') }} {{ weatherData.current.humidity }}%</div>
-          </div>
-          <div class="weather-aqi" v-if="weatherData.air">
-            <el-tag :type="aqiTagType(weatherData.air.level)" size="small">AQI {{ weatherData.air.aqi }} {{ weatherData.air.category }}</el-tag>
-          </div>
-        </div>
-        <div class="weather-forecast" v-if="weatherData.forecast && weatherData.forecast.length">
-          <div class="forecast-title">{{ $t('scenic.weather.forecast3days') }}</div>
-          <div class="forecast-list">
-            <div class="forecast-item" v-for="f in weatherData.forecast" :key="f.date">
-              <div class="forecast-date">{{ formatForecastDate(f.date) }}</div>
-              <div class="forecast-text">{{ f.textDay }}</div>
-              <div class="forecast-temp">{{ f.tempMin }}° ~ {{ f.tempMax }}°</div>
-              <div class="forecast-wind">{{ f.windDirDay }} {{ f.windScaleDay }}{{ $t('common.level') }}</div>
-            </div>
+        <div class="weather-forecast-row" v-if="weatherData.forecast && weatherData.forecast.length">
+          <div class="weather-f-item" v-for="f in weatherData.forecast" :key="f.date">
+            <span class="wf-date">{{ formatForecastDate(f.date) }}</span>
+            <span>{{ f.textDay }}</span>
+            <span><b>{{ f.tempMin }}°~{{ f.tempMax }}°</b></span>
           </div>
         </div>
       </div>
@@ -334,44 +323,4 @@ function formatForecastDate(dateStr) {
 </script>
 
 <style scoped>
-.weather-card {
-  margin-top: 16px;
-  padding: 16px;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  border-radius: 12px;
-  color: #fff;
-}
-.weather-card-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 12px;
-}
-.weather-title { font-size: 16px; font-weight: 700; }
-.weather-city { font-size: 13px; opacity: 0.8; }
-.weather-current {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  margin-bottom: 16px;
-}
-.weather-temp { font-size: 36px; font-weight: 700; }
-.weather-info { flex: 1; }
-.weather-text { font-size: 15px; font-weight: 600; margin-bottom: 4px; }
-.weather-detail { font-size: 12px; opacity: 0.85; }
-.weather-aqi { margin-left: auto; }
-.forecast-title { font-size: 13px; font-weight: 600; margin-bottom: 8px; opacity: 0.9; }
-.forecast-list { display: flex; gap: 8px; }
-.forecast-item {
-  flex: 1;
-  background: rgba(255,255,255,0.15);
-  border-radius: 8px;
-  padding: 10px;
-  text-align: center;
-  font-size: 12px;
-}
-.forecast-date { font-weight: 600; margin-bottom: 4px; }
-.forecast-text { margin-bottom: 4px; }
-.forecast-temp { font-weight: 600; margin-bottom: 2px; }
-.forecast-wind { opacity: 0.8; font-size: 11px; }
 </style>

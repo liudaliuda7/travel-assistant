@@ -165,13 +165,14 @@ const vClickOutside = {
   position: absolute; top: 100%; left: 0; right: 0; z-index: 1000;
   background: #fff; border-radius: 8px; box-shadow: 0 4px 20px rgba(0,0,0,0.12);
   margin-top: 4px; padding: 12px 0; max-height: 400px; overflow-y: auto;
+  color: #303133;
 }
 .dropdown-section { padding: 0 12px; }
 .dropdown-section + .dropdown-section { border-top: 1px solid #f0f0f0; margin-top: 8px; padding-top: 8px; }
 .dropdown-header { display: flex; justify-content: space-between; align-items: center; padding: 4px 4px 8px; font-size: 12px; color: #999; }
 .dropdown-item {
   display: flex; align-items: center; gap: 8px; padding: 8px 4px;
-  cursor: pointer; border-radius: 4px; font-size: 14px;
+  cursor: pointer; border-radius: 4px; font-size: 14px; color: #303133;
 }
 .dropdown-item:hover { background: #f5f7fa; }
 .history-icon { font-size: 12px; }

@@ -1,8 +1,7 @@
 <template>
-  <div class="page-container" v-if="item">
-    <el-card>
+  <div class="page-container detail-page" v-if="item">
       <img class="detail-cover" :src="item.cover" />
-      <h2 style="margin:16px 0 8px">{{ item.name }}</h2>
+      <h2 class="detail-title">{{ item.name }}</h2>
       <div class="tag-row">
         <el-tag>{{ item.star }}{{ $t('hotel.starHotel') }}</el-tag>
         <el-tag type="info">⭐ {{ item.rating }}</el-tag>
@@ -54,7 +53,6 @@
         <el-button type="primary" @click="book" :loading="booking">{{ $t('common.bookNow') }}</el-button>
         <el-button :type="favorited ? 'warning' : ''" @click="toggleFav">{{ favorited ? $t('common.favorited') : $t('common.favorite') }}</el-button>
       </div>
-    </el-card>
   </div>
 </template>
 

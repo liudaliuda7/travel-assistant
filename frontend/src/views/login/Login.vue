@@ -1,7 +1,7 @@
 <template>
   <div class="login-bg">
     <div class="login-card">
-      <div class="login-title">🌏 {{ $t('login.title') }}</div>
+      <div class="login-title">{{ $t('login.title') }}</div>
       <div class="login-sub">{{ tab === 'login' ? $t('login.subtitle.login') : $t('login.subtitle.register') }}</div>
       <el-tabs v-model="tab" stretch>
         <el-tab-pane :label="$t('login.tab.login')" name="login">
