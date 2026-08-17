@@ -1,5 +1,5 @@
 <template>
-  <el-dropdown @command="switchLang" trigger="click">
+  <el-dropdown @command="switchLang">
     <span class="lang-switch">
       {{ currentLabel }} <el-icon><ArrowDown /></el-icon>
     </span>
@@ -42,8 +42,15 @@ function switchLang(lang) {
   padding: 4px 8px;
   border-radius: 4px;
   transition: background 0.2s;
+  outline: none;
+  border: none;
 }
 .lang-switch:hover {
   background: #f5f5f5;
+}
+.lang-switch:focus,
+.lang-switch:active {
+  outline: none;
+  box-shadow: none;
 }
 </style>

@@ -142,6 +142,11 @@
   "nav.logout": "退出登录",
   "nav.aiFab": "智能AI助手",
   "nav.footer": "© 2026 智能旅游助手 · Demo by SpringBoot + Vue",
+  "nav.more": "更多",
+  "nav.categoryCore": "核心服务",
+  "nav.categoryRoutes": "路线规划",
+  "nav.categoryCommunity": "社区互动",
+  "nav.categoryServices": "特色服务",
 
   "login.title": "智能旅游助手",
   "login.subtitle.login": "欢迎回来，请登录您的账号",

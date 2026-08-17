@@ -142,6 +142,11 @@
   "nav.logout": "Logout",
   "nav.aiFab": "AI Assistant",
   "nav.footer": "© 2026 Smart Travel Assistant · Demo by SpringBoot + Vue",
+  "nav.more": "More",
+  "nav.categoryCore": "Core Services",
+  "nav.categoryRoutes": "Route Planning",
+  "nav.categoryCommunity": "Community",
+  "nav.categoryServices": "Services",
 
   "login.title": "Smart Travel Assistant",
   "login.subtitle.login": "Welcome back, please login",
